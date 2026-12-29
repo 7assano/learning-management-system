@@ -149,6 +149,57 @@ class LoginTest extends AuthTestCase
         }
     }
 
+    /**
+     * Also guards the counter key in AppServiceProvider, which depends on Laravel internals.
+     */
+    public function test_logging_in_clears_the_wrong_password_count(): void
+    {
+        for ($i = 0; $i < 4; $i++) {
+            $this->login(['password' => 'wrong'])->assertStatus(401);
+        }
+
+        $this->login()->assertOk();
+        $this->spa('POST', '/api/v1/auth/logout')->assertNoContent();
+
+        // A full new set of five attempts, then the block.
+        for ($i = 0; $i < 5; $i++) {
+            $this->login(['password' => 'wrong'])->assertStatus(401);
+        }
+
+        $this->assertApiError($this->login(), 429, 'too_many_requests');
+    }
+
+    public function test_logging_in_does_not_unblock_another_account(): void
+    {
+        $other = User::factory()->create(['password' => self::PASSWORD]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->login(['email' => $other->email, 'password' => 'wrong'])->assertStatus(401);
+        }
+
+        $this->login()->assertOk();
+        $this->spa('POST', '/api/v1/auth/logout')->assertNoContent();
+
+        $this->assertApiError($this->login(['email' => $other->email]), 429, 'too_many_requests');
+    }
+
+    public function test_logging_in_does_not_clear_the_address_limit(): void
+    {
+        for ($i = 0; $i < 9; $i++) {
+            $this->login(['email' => "user{$i}@example.com"])->assertStatus(401);
+        }
+
+        $this->login()->assertOk();
+        $this->spa('POST', '/api/v1/auth/logout')->assertNoContent();
+
+        for ($i = 9; $i < 19; $i++) {
+            $this->login(['email' => "user{$i}@example.com"])->assertStatus(401);
+        }
+
+        // Twenty requests so far, so even correct credentials are blocked.
+        $this->assertApiError($this->login(), 429, 'too_many_requests');
+    }
+
     public function test_an_address_can_send_twenty_requests_a_minute(): void
     {
         for ($i = 0; $i < 20; $i++) {

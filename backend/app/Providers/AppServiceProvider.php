@@ -32,14 +32,21 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request): array {
             $email = $request->input('email');
             $email = is_string($email) ? Str::lower($email) : '';
+            $account = 'account:'.$email.'|'.$request->ip();
 
             return [
                 Limit::perMinute(20)->by('ip:'.$request->ip()),
 
-                // Counts wrong credentials only.
-                Limit::perMinute(5)
-                    ->by('account:'.$email.'|'.$request->ip())
-                    ->after(fn (Response $response): bool => $response->getStatusCode() === 401),
+                // Counts wrong credentials only, and starts again after a successful login.
+                Limit::perMinute(5)->by($account)->after(function (Response $response) use ($account): bool {
+                    if ($response->isSuccessful()) {
+                        // Laravel has no public way to get this key. It copies how ThrottleRequests
+                        // names it, so check LoginTest after upgrading Laravel.
+                        RateLimiter::clear(md5('login'.$account));
+                    }
+
+                    return $response->getStatusCode() === 401;
+                }),
             ];
         });
 
