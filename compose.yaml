@@ -1,0 +1,11 @@
+services:
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    image: lms-php:8.2
+    container_name: lms-php
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+    command: tail -f /dev/null
