@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\CourseStatus;
 use App\Enums\EnrollmentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Enrollments\ListEnrollmentsRequest;
@@ -53,6 +54,24 @@ class EnrollmentController extends Controller
         $progress->loadIntoOutline($enrollment);
 
         return EnrollmentDetailsResource::make($enrollment);
+    }
+
+    /**
+     * Whether the student is enrolled in a course. Null means not enrolled.
+     */
+    public function status(Request $request, string $slug): JsonResponse
+    {
+        $course = $this->find($slug);
+        $enrollment = $this->enrollments->find($request->user(), $course)?->setRelation('course', $course);
+
+        // Others must not learn that an archived course exists.
+        $visible = $course->status === CourseStatus::Published
+            || ($course->status === CourseStatus::Archived && $enrollment !== null);
+        abort_unless($visible, 404);
+
+        return $enrollment === null
+            ? response()->json(['data' => null])
+            : EnrollmentResource::make($this->enrollments->loadProgress($enrollment))->response();
     }
 
     public function store(Request $request, string $slug): JsonResponse

@@ -20,11 +20,11 @@ class BcryptPassword implements ValidationRule
         }
 
         if (strlen($value) > self::MAX_BYTES) {
-            $fail('The :attribute field must not be greater than '.self::MAX_BYTES.' bytes.');
+            $fail('validation.max_bytes')->translate(['max' => self::MAX_BYTES]);
         }
 
         if (str_contains($value, "\0")) {
-            $fail('The :attribute field contains an invalid character.');
+            $fail('validation.invalid_character')->translate();
         }
     }
 }

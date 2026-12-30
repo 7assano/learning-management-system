@@ -11,6 +11,7 @@ use App\Repositories\CourseRepository;
 use App\Repositories\LessonRepository;
 use App\Repositories\SectionRepository;
 use App\Rules\LessonRules;
+use App\Support\ValidationMessage;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -145,7 +146,7 @@ class LessonService
     private function rejectSection(): never
     {
         throw ValidationException::withMessages([
-            'section_id' => __('validation.exists', ['attribute' => 'section id']),
+            'section_id' => ValidationMessage::for('exists', 'section_id'),
         ]);
     }
 }

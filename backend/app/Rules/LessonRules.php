@@ -4,6 +4,7 @@ namespace App\Rules;
 
 use App\Enums\LessonType;
 use App\Models\Lesson;
+use App\Support\ValidationMessage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -54,10 +55,8 @@ final class LessonRules
             'duration_seconds' => $isText && $lesson->duration_seconds !== null ? 'prohibited_if' : null,
         ]);
 
-        return collect($rules)->map(fn (string $rule, string $field): string => __("validation.{$rule}", [
-            'attribute' => str_replace('_', ' ', $field),
-            'other' => 'type',
-            'value' => $lesson->type->value,
-        ]))->all();
+        return collect($rules)->map(fn (string $rule, string $field): string => ValidationMessage::for(
+            $rule, $field, 'type', $lesson->type->value,
+        ))->all();
     }
 }
