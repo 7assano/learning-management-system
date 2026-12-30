@@ -28,6 +28,7 @@ class CourseResource extends JsonResource
             'published_at' => $this->published_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
+            'sections' => SectionResource::collection($this->whenLoaded('sections')),
         ];
     }
 }

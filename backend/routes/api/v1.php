@@ -34,6 +34,24 @@ Route::prefix('instructor')->name('instructor.')->middleware('auth:sanctum')->gr
             Route::patch('{course}', 'update')->name('update');
             Route::delete('{course}', 'destroy')->name('destroy');
         });
+
+    Route::controller(Instructor\SectionController::class)
+        ->name('sections.')->whereNumber(['course', 'section'])
+        ->group(function (): void {
+            Route::post('courses/{course}/sections', 'store')->name('store');
+            Route::put('courses/{course}/sections/order', 'reorder')->name('reorder');
+            Route::patch('sections/{section}', 'update')->name('update');
+            Route::delete('sections/{section}', 'destroy')->name('destroy');
+        });
+
+    Route::controller(Instructor\LessonController::class)
+        ->name('lessons.')->whereNumber(['section', 'lesson'])
+        ->group(function (): void {
+            Route::post('sections/{section}/lessons', 'store')->name('store');
+            Route::put('sections/{section}/lessons/order', 'reorder')->name('reorder');
+            Route::patch('lessons/{lesson}', 'update')->name('update');
+            Route::delete('lessons/{lesson}', 'destroy')->name('destroy');
+        });
 });
 
 // Admins only. Permissions are checked in the policies.

@@ -41,4 +41,9 @@ class ApiException extends HttpException
     {
         return new self(409, 'course_has_enrollments', 'This course has enrollments and cannot be deleted. Archive it instead.');
     }
+
+    public static function courseNeedsLesson(): self
+    {
+        return new self(409, 'course_needs_lesson', 'A published or archived course must keep at least one lesson.');
+    }
 }

@@ -40,7 +40,7 @@ class CourseService
     public function update(Course $course, array $changes): Course
     {
         return $this->rejectConflicts(fn (): Course => DB::transaction(function () use ($course, $changes): Course {
-            $course = $this->courses->lock($course);
+            $course = $this->courses->lock($course->id);
 
             // Check only now: the course may have been published while this request waited.
             if ($course->published_at !== null && ($changes['slug'] ?? $course->slug) !== $course->slug) {
@@ -59,7 +59,7 @@ class CourseService
     public function delete(Course $course): void
     {
         try {
-            DB::transaction(fn () => $this->courses->delete($this->courses->lock($course)));
+            DB::transaction(fn () => $this->courses->delete($this->courses->lock($course->id)));
         } catch (QueryException $e) {
             // Only the foreign key of enrollments can refuse this.
             throw $e->getCode() === self::INTEGRITY_VIOLATION ? ApiException::courseHasEnrollments() : $e;

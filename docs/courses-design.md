@@ -72,16 +72,21 @@ The database does not check the rules in this section.
 
 ### Sections and Lessons
 
-| `type` | `content` | `video_url` |
-|---|---|---|
-| `text` | Required | Must be `NULL` |
-| `video` | Optional | Required |
+| `type` | `content` | `video_url` | `duration_seconds` |
+|---|---|---|---|
+| `text` | Required | Must be `NULL` | Must be `NULL` |
+| `video` | Optional | Required | Optional |
 
-- Videos are external links. The application does not store video files.
+- Editing checks these rules on the whole lesson, not only on the fields sent. Changing a video to text therefore needs `video_url` and `duration_seconds` sent as `null`.
+- `content` is Markdown of up to 50,000 characters, saved exactly as written. Saving it does not make it safe: the frontend must not allow HTML in it, and must not pass it to `dangerouslySetInnerHTML` without safe processing.
+- Videos are external `https` links of up to 2,048 characters, on any site. The application does not check that the video exists and does not store video files.
+- `duration_seconds` is between 1 and 86,400 (24 hours). Titles have up to 255 characters.
 - Lists are sorted by `position`, then `id`. `position` is not unique, because swapping two items would break a unique rule halfway through.
-- Reordering runs in a transaction that locks the parent record.
-- A lesson can move only between sections of the same course.
-- The last lesson of a published or archived course cannot be deleted, and neither can the section that holds it.
+- The server sets `position`. New items go last, and moving or deleting an item closes the gap it leaves.
+- Reordering sends every ID in the new order, such as `{"ids": [3, 1, 2]}`. If the IDs do not match the current items exactly, the response is 422 on `ids` and nothing changes.
+- A lesson can move only between sections of the same course, and goes last in its new section. Any other section returns 422 on `section_id`.
+- The last lesson of a published or archived course cannot be deleted, and neither can the section that holds it. The response is 409 with the code `course_needs_lesson`. A draft can lose all its lessons.
+- The instructor's view of a course lists its sections and lessons, without `content` and `video_url`.
 
 ### Enrollment
 
@@ -107,7 +112,7 @@ The database does not check the rules in this section.
 
 ### Concurrency
 
-These operations lock the course record first, inside a transaction: editing and deleting a course, publishing, archiving, restoring, enrolling, completing a lesson, and adding or deleting a lesson.
+These operations lock the course record first, inside a transaction: editing and deleting a course, publishing, archiving, restoring, enrolling, completing a lesson, and every change to a section or lesson, including reordering.
 
 When two requests conflict, the one that finishes first wins:
 
@@ -118,6 +123,9 @@ When two requests conflict, the one that finishes first wins:
 | A student enrolls | Deleting the course returns 409 `course_has_enrollments` |
 | A course is deleted | Enrolling fails and saves nothing |
 | A course is published | Changing its `slug` returns 409 `course_slug_locked` |
+| One of the last two lessons of a published course is deleted | Deleting the other returns 409 `course_needs_lesson` |
+| A lesson is added | Reordering with the old list returns 422 on `ids` |
+| A section is deleted | Adding a lesson to it returns 404, and moving one there returns 422 on `section_id` |
 
 ## Permissions
 

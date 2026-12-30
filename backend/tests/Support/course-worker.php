@@ -14,9 +14,13 @@ use App\Enums\CourseStatus;
 use App\Exceptions\ApiException;
 use App\Models\Category;
 use App\Models\Course;
+use App\Models\Lesson;
+use App\Models\Section;
 use App\Models\User;
 use App\Services\CategoryService;
 use App\Services\CourseService;
+use App\Services\LessonService;
+use App\Services\SectionService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +32,8 @@ $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
 $courses = $app->make(CourseService::class);
+$sections = $app->make(SectionService::class);
+$lessons = $app->make(LessonService::class);
 [, $action, $json] = $argv;
 $values = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
 $id = $values['id'];
@@ -37,6 +43,8 @@ unset($values['id']);
 $record = match ($action) {
     'create' => User::findOrFail($id),
     'delete-category' => Category::findOrFail($id),
+    'delete-section', 'add-lesson', 'order-lessons' => Section::findOrFail($id),
+    'update-lesson', 'delete-lesson' => Lesson::with('section')->findOrFail($id),
     default => Course::findOrFail($id),
 };
 
@@ -47,6 +55,13 @@ $change = match ($action) {
     'update' => fn () => $courses->update($record, $values),
     'delete' => fn () => $courses->delete($record),
     'delete-category' => fn () => $app->make(CategoryService::class)->delete($record),
+    'add-section' => fn () => $sections->add($record, $values['title']),
+    'order-sections' => fn () => $sections->reorder($record, $values['ids']),
+    'delete-section' => fn () => $sections->delete($record),
+    'add-lesson' => fn () => $lessons->add($record, $values),
+    'order-lessons' => fn () => $lessons->reorder($record, $values['ids']),
+    'update-lesson' => fn () => $lessons->update($record, $values),
+    'delete-lesson' => fn () => $lessons->delete($record),
 
     // Stand-ins that lock the way the services will. Replace them when those exist.
     'publish' => fn () => DB::transaction(fn () => $lock()->forceFill([

@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -55,14 +56,24 @@ class CourseRepository
     }
 
     /**
-     * Reads the course again and holds its row until the current transaction ends.
+     * Loads the sections and lessons, without the content of the lessons.
      */
-    public function lock(Course $course): Course
+    public function loadOutline(Course $course): Course
+    {
+        return $course->load(['sections.lessons' => fn (HasMany $lessons) => $lessons
+            ->select(['id', 'section_id', 'title', 'type', 'duration_seconds', 'is_preview'])]);
+    }
+
+    /**
+     * Holds the course's row until the current transaction ends. Everything read
+     * after this is up to date, as long as this is the first query of the transaction.
+     */
+    public function lock(?int $id): Course
     {
         if (DB::transactionLevel() === 0) {
             throw new LogicException('A course can only be locked inside a transaction.');
         }
 
-        return Course::whereKey($course->getKey())->lockForUpdate()->firstOrFail();
+        return Course::whereKey($id)->lockForUpdate()->firstOrFail();
     }
 }

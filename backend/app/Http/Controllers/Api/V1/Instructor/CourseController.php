@@ -50,7 +50,9 @@ class CourseController extends Controller
 
     public function show(Request $request, string $course): CourseResource
     {
-        return CourseResource::make($this->find($request, $course));
+        return CourseResource::make(
+            $this->courses->loadOutline($this->find($request, $course)),
+        );
     }
 
     public function update(UpdateCourseRequest $request): CourseResource

@@ -9,29 +9,14 @@ use App\Models\Enrollment;
 use App\Models\User;
 use App\Services\CategoryService;
 use App\Services\CourseService;
-use Closure;
-use Illuminate\Support\Facades\DB;
-use Tests\Support\ConcurrencyTestCase;
+use Tests\Support\CourseConcurrencyTestCase;
 
 /**
- * In each test, the first change is not committed yet when the second one starts.
- *
  * Publishing and enrolling have no services yet. Their stand-ins lock the course
  * first, as the design requires.
  */
-class CourseConcurrencyTest extends ConcurrencyTestCase
+class CourseConcurrencyTest extends CourseConcurrencyTestCase
 {
-    protected const WORKER = 'course-worker.php';
-
-    protected function deleteTestData(): void
-    {
-        Enrollment::query()->delete();
-        Course::query()->delete();
-        Category::query()->delete();
-
-        parent::deleteTestData();
-    }
-
     public function test_two_courses_cannot_be_added_with_the_same_slug(): void
     {
         $instructor = User::factory()->create();
@@ -177,25 +162,6 @@ class CourseConcurrencyTest extends ConcurrencyTestCase
         $this->assertSame('done', $answer);
         $this->assertSame('new', $course->fresh()->slug);
         $this->assertSame(CourseStatus::Published, $course->fresh()->status);
-    }
-
-    /**
-     * Commits the first change only once the worker's change is waiting for it.
-     *
-     * @param  array<string, mixed>  $values
-     */
-    private function race(Closure $first, string $action, array $values): string
-    {
-        [$worker, $input] = $this->startWorker($action, json_encode($values));
-
-        DB::beginTransaction();
-        $first();
-
-        $this->begin($worker, $input);
-        $this->waitUntilBlocked($worker);
-        DB::commit();
-
-        return $this->answer($worker);
     }
 
     private function lock(Course $course): Course
