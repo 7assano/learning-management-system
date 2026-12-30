@@ -106,20 +106,26 @@ The database does not check the rules in this section.
 - Instructors cannot enroll in their own courses. The response is 409 with the code `own_course`.
 - A draft returns 404 to everyone here.
 - Students list their own enrollments: the active ones, or the cancelled ones with `status=cancelled`. The latest `enrolled_at` comes first, then the highest `id`.
-- The details of an enrollment show the same course fields as the public page, plus the course `status`, without `content` and `video_url`. Cancelled enrollments and those of other students return 404.
+- The details of an enrollment show the same course fields as the public page, plus the course `status` and each lesson's `completed_at`, without `content` and `video_url`. Cancelled enrollments and those of other students return 404.
 
 ### Progress and Completion
 
 - A lesson can be completed only through an enrollment in its own course. `lesson_progress` cannot guarantee this by itself, so the service checks it before saving.
-- `lesson_progress.completed_at` is when the student completed that lesson. Undoing it deletes the row.
+- Students mark lessons complete themselves. The application does not check that a video was watched.
+- Completing a lesson needs an active enrollment, also for preview lessons, and works in archived courses too. Without one, the response is the same as for reading a lesson that is not a preview.
+- `lesson_progress.completed_at` is when the student completed that lesson. Completing it again keeps the date. Undoing it deletes the row, and undoing it again changes nothing.
+- Both requests return 200 with the lesson's `completed_at`, the enrollment's `completed_at` and the new progress.
 - `enrollments.completed_at` is the first time the student completed the course. It does not mean that every current lesson is complete, and it is never cleared.
-- The progress percentage is calculated from the current lessons and is not stored.
-- Deleting a lesson checks the active enrollments again. Those whose remaining lessons are all complete get `completed_at` if it is empty. The deletion and this check share one transaction.
-- Reactivating an enrollment does the same check, because deleting a lesson skips cancelled enrollments.
+- The progress percentage is calculated from the current lessons and is not stored. Every lesson counts the same. It is rounded down, so 100 always means every lesson.
+- Enrolling, the list of enrollments, also cancelled ones, and their details show `progress` with `completed_lessons`, `total_lessons` and `percentage`.
+- Without lessons the percentage is 0 and the course is never complete. Only a draft can have no lessons, and drafts have no enrollments, so students should not see this.
+- Deleting a lesson, or a section with its lessons, checks the active enrollments again. Those whose remaining lessons are all complete get `completed_at` if it is empty. The deletion and this check share one transaction.
+- Reactivating an enrollment does the same check, because deleting a lesson skips cancelled enrollments. An empty `completed_at` then gets the date of coming back.
+- None of these checks replaces a `completed_at` that is already there.
 
 ### Concurrency
 
-These operations lock the course record first, inside a transaction: editing and deleting a course, publishing, archiving, restoring, enrolling, cancelling, completing a lesson, and every change to a section or lesson, including reordering.
+These operations lock the course record first, inside a transaction: editing and deleting a course, publishing, archiving, restoring, enrolling, cancelling, completing a lesson and undoing it, and every change to a section or lesson, including reordering.
 
 When two requests conflict, the one that finishes first wins:
 
@@ -136,6 +142,13 @@ When two requests conflict, the one that finishes first wins:
 | An admin archives a course | Publishing it as its instructor returns 409 `course_status_conflict` |
 | One of the last two lessons of a published course is deleted | Deleting the other returns 409 `course_needs_lesson` |
 | A lesson is added | Reordering with the old list returns 422 on `ids` |
+| A lesson is completed | Completing it again keeps the first date |
+| One of the last two lessons is completed | Completing the other completes the course |
+| A lesson is deleted | Completing it returns 404 |
+| A student completes all lessons but one | Deleting that one completes the course, also in the opposite order |
+| A lesson is deleted | Reactivating an enrollment checks the remaining lessons, also in the opposite order |
+| A lesson is added | Completing the last of the old lessons does not complete the course |
+| A student cancels | Completing a lesson returns 403 `enrollment_required` and saves nothing |
 | A section is deleted | Adding a lesson to it returns 404, and moving one there returns 422 on `section_id` |
 
 ## Permissions

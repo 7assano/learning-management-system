@@ -10,6 +10,7 @@ use App\Http\Resources\EnrollmentResource;
 use App\Models\Course;
 use App\Repositories\CourseRepository;
 use App\Repositories\EnrollmentRepository;
+use App\Repositories\LessonProgressRepository;
 use App\Services\EnrollmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,12 +43,14 @@ class EnrollmentController extends Controller
         );
     }
 
-    public function show(Request $request, string $enrollment): EnrollmentDetailsResource
-    {
+    public function show(
+        Request $request, string $enrollment, LessonProgressRepository $progress,
+    ): EnrollmentDetailsResource {
         Gate::authorize('enroll', Course::class);
 
         $enrollment = $this->enrollments->findActiveOrFail($request->user(), $enrollment);
         $this->courses->loadOutline($enrollment->course);
+        $progress->loadIntoOutline($enrollment);
 
         return EnrollmentDetailsResource::make($enrollment);
     }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EnrollmentStatus;
+use App\Support\CourseProgress;
 use Database\Factories\EnrollmentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,14 @@ class Enrollment extends Model
             'enrolled_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Needs the counts from EnrollmentRepository.
+     */
+    public function courseProgress(): CourseProgress
+    {
+        return new CourseProgress($this->progress_count, $this->course->lessons_count);
     }
 
     /**

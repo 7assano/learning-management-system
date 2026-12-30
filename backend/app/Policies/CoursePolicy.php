@@ -16,8 +16,8 @@ class CoursePolicy
     }
 
     /**
-     * Enroll, cancel and view their own enrollments. EnrollmentService checks
-     * the course itself.
+     * Enroll, cancel, view their own enrollments and record progress. The
+     * services check the course and the enrollment.
      */
     public function enroll(User $actor): bool
     {

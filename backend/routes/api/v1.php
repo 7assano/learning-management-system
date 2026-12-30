@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CourseController;
 use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\Instructor;
+use App\Http\Controllers\Api\V1\LessonCompletionController;
 use App\Http\Controllers\Api\V1\LessonController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserRoleController;
@@ -30,13 +31,20 @@ Route::get('courses', [CourseController::class, 'index'])->name('courses.index')
 Route::get('courses/{slug}', [CourseController::class, 'show'])->name('courses.show');
 Route::get('lessons/{lesson}', [LessonController::class, 'show'])->whereNumber('lesson')->name('lessons.show');
 
-// Students only, each with their own enrollments.
+// Students only, each with their own enrollments and progress.
 Route::controller(EnrollmentController::class)->middleware('auth:sanctum')->group(function (): void {
     Route::post('courses/{slug}/enrollment', 'store')->name('courses.enrollment.store');
     Route::delete('courses/{slug}/enrollment', 'destroy')->name('courses.enrollment.destroy');
     Route::get('me/enrollments', 'index')->name('me.enrollments.index');
     Route::get('me/enrollments/{enrollment}', 'show')->whereNumber('enrollment')->name('me.enrollments.show');
 });
+Route::controller(LessonCompletionController::class)
+    ->prefix('lessons/{lesson}/completion')->name('lessons.completion.')
+    ->middleware('auth:sanctum')->whereNumber('lesson')
+    ->group(function (): void {
+        Route::put('/', 'update')->name('update');
+        Route::delete('/', 'destroy')->name('destroy');
+    });
 
 // Instructors only, each with their own courses.
 Route::prefix('instructor')->name('instructor.')->middleware('auth:sanctum')->group(function (): void {

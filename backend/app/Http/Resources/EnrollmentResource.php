@@ -22,7 +22,10 @@ class EnrollmentResource extends JsonResource
             'id' => $this->id,
             'status' => $this->status,
             'enrolled_at' => $this->enrolled_at,
+
+            // The first completion, so the percentage can be lower now.
             'completed_at' => $this->completed_at,
+            'progress' => $this->courseProgress()->toArray(),
             'course' => $this->course->only('id', 'title', 'slug', 'status'),
         ];
     }

@@ -20,6 +20,7 @@ use App\Services\CategoryService;
 use App\Services\CourseService;
 use App\Services\CourseStatusService;
 use App\Services\EnrollmentService;
+use App\Services\LessonCompletionService;
 use App\Services\LessonService;
 use App\Services\SectionService;
 use Illuminate\Contracts\Console\Kernel;
@@ -35,6 +36,7 @@ $app->make(Kernel::class)->bootstrap();
 $courses = $app->make(CourseService::class);
 $statuses = $app->make(CourseStatusService::class);
 $enrollments = $app->make(EnrollmentService::class);
+$completions = $app->make(LessonCompletionService::class);
 $sections = $app->make(SectionService::class);
 $lessons = $app->make(LessonService::class);
 [, $action, $json] = $argv;
@@ -47,7 +49,7 @@ $record = match ($action) {
     'create' => User::findOrFail($id),
     'delete-category' => Category::findOrFail($id),
     'delete-section', 'add-lesson', 'order-lessons' => Section::findOrFail($id),
-    'update-lesson', 'delete-lesson' => Lesson::with('section')->findOrFail($id),
+    'update-lesson', 'delete-lesson', 'complete', 'undo' => Lesson::with('section')->findOrFail($id),
     default => Course::findOrFail($id),
 };
 
@@ -69,6 +71,8 @@ $change = match ($action) {
     'restore' => fn () => $statuses->restore(User::findOrFail($values['actor_id']), $record),
     'enroll' => fn () => $enrollments->enroll(User::findOrFail($values['user_id']), $record),
     'cancel' => fn () => $enrollments->cancel(User::findOrFail($values['user_id']), $record),
+    'complete' => fn () => $completions->complete(User::findOrFail($values['user_id']), $record),
+    'undo' => fn () => $completions->undo(User::findOrFail($values['user_id']), $record),
 };
 
 echo 'ready '.DB::selectOne('select connection_id() as id')->id.PHP_EOL;

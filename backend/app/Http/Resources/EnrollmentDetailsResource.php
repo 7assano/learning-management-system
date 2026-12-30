@@ -5,7 +5,8 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 
 /**
- * An enrollment with the outline of its course, which can also be archived.
+ * An enrollment with the outline of its course, which can also be archived, and
+ * the date on which the student completed each lesson.
  */
 class EnrollmentDetailsResource extends EnrollmentResource
 {

@@ -24,6 +24,7 @@ class EnrollmentTest extends AuthTestCase
         $this->freezeSecond();
         $student = $this->actAsStudent();
         $course = Course::factory()->published()->create();
+        Lesson::factory()->count(2)->for(Section::factory()->for($course))->create();
         $other = User::factory()->create();
 
         // Nothing in the body matters, least of all who enrolls.
@@ -37,6 +38,7 @@ class EnrollmentTest extends AuthTestCase
             'status' => 'active',
             'enrolled_at' => now()->toJSON(),
             'completed_at' => null,
+            'progress' => ['completed_lessons' => 0, 'total_lessons' => 2, 'percentage' => 0],
             'course' => [
                 'id' => $course->id, 'title' => $course->title, 'slug' => $course->slug, 'status' => 'published',
             ],
@@ -107,7 +109,9 @@ class EnrollmentTest extends AuthTestCase
         $this->spa('DELETE', $url)->assertNoContent();
         $this->assertSame(EnrollmentStatus::Cancelled, $enrollment->fresh()->status);
 
-        $this->spa('POST', $url)->assertOk()->assertJsonPath('data.id', $enrollment->id);
+        $this->spa('POST', $url)->assertOk()
+            ->assertJsonPath('data.id', $enrollment->id)
+            ->assertJsonPath('data.progress.completed_lessons', 1);
         $this->assertSame(EnrollmentStatus::Active, $enrollment->fresh()->status);
         $this->assertModelExists($progress);
     }

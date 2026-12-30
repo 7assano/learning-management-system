@@ -25,6 +25,7 @@ class LessonService
         private readonly SectionRepository $sections,
         private readonly LessonRepository $lessons,
         private readonly ContentOrder $order,
+        private readonly CourseCompletion $completion,
     ) {}
 
     /**
@@ -83,7 +84,8 @@ class LessonService
     }
 
     /**
-     * Also deletes the progress of the lesson.
+     * Also deletes the progress of the lesson, and completes the course for
+     * students who had only this one left.
      *
      * @throws ApiException when it is the last lesson of a published or archived course
      */
@@ -96,6 +98,7 @@ class LessonService
             $this->ensureSomeRemain($course, 1);
             $this->lessons->delete($lesson);
             $this->order->closeGaps($lesson->section->lessons());
+            $this->completion->checkAll($course);
         });
     }
 

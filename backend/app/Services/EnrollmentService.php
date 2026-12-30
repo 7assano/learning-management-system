@@ -23,10 +23,12 @@ class EnrollmentService
     public function __construct(
         private readonly CourseRepository $courses,
         private readonly EnrollmentRepository $enrollments,
+        private readonly CourseCompletion $completion,
     ) {}
 
     /**
      * Enroll, or use a cancelled enrollment again. An active one stays as it is.
+     * The result has its progress loaded.
      *
      * @throws ModelNotFoundException when the course is not published
      * @throws ApiException when the student teaches the course
@@ -35,11 +37,11 @@ class EnrollmentService
     {
         return DB::transaction(function () use ($student, $course): Enrollment {
             $course = $this->courses->lock($course->id);
-            $enrollment = $this->enrollments->find($student, $course);
+            $enrollment = $this->enrollments->find($student, $course)?->setRelation('course', $course);
 
             // Also in an archived course, which active students can still use.
             if ($enrollment?->status === EnrollmentStatus::Active) {
-                return $enrollment->setRelation('course', $course);
+                return $this->enrollments->loadProgress($enrollment);
             }
 
             if ($course->status !== CourseStatus::Published) {
@@ -51,13 +53,15 @@ class EnrollmentService
             }
 
             if ($enrollment === null) {
-                return $this->enrollments->create($student, $course);
+                return $this->enrollments->loadProgress($this->enrollments->create($student, $course));
             }
 
-            // Keeps the first enrollment date and the progress.
+            // Keeps the first enrollment date and the progress. Lessons may have
+            // been deleted meanwhile, which can complete the course.
             $this->enrollments->setStatus($enrollment, EnrollmentStatus::Active);
+            $this->completion->check($enrollment);
 
-            return $enrollment->setRelation('course', $course);
+            return $enrollment;
         });
     }
 
