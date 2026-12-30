@@ -61,6 +61,12 @@ The database does not check the rules in this section.
 - `slug` cannot change after the first publication.
 - An archived course leaves the public list and accepts no new or reactivated enrollments. Students with an active enrollment keep access to its content.
 
+### Categories
+
+- An admin writes the `slug`: lowercase English letters, digits and single hyphens, up to 255 characters. It can change later.
+- `name` has up to 100 characters.
+- Deleting a category that has courses returns 409 with the code `category_in_use`.
+
 ### Sections and Lessons
 
 | `type` | `content` | `video_url` |
