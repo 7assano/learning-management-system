@@ -150,12 +150,15 @@ frontend/src/
 ├── api/          requests, CSRF and errors
 ├── app/          routes, layout and query settings
 ├── components/   shared by several pages
+├── features/     one folder per part of the application, such as auth
 ├── locales/      texts and error messages
 ├── pages/        pages that belong to no feature
 └── test/         test setup and the mock server
 ```
 
 A page gets server data through a TanStack Query hook, which calls the client in `src/api`. ESLint does not allow `fetch` anywhere else.
+
+Imports go one way: `app` uses `features` and `pages`, and those use `components`, `locales` and `api`. The only thing that one feature takes from another is the session in `features/auth/session.ts`. It is the one place that knows who is logged in, and it drops the data of the previous user when that changes.
 
 Texts live in `src/locales/ar.json`. Every error code of the API needs a text there, under `errors`.
 

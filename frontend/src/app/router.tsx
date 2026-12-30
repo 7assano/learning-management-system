@@ -2,6 +2,11 @@ import type { RouteObject } from 'react-router';
 
 import { AppLayout } from '@/app/AppLayout';
 import { CrashPage, LayoutCrashPage } from '@/pages/CrashPage';
+import { AccountPage } from '@/features/auth/AccountPage';
+import { LoginPage } from '@/features/auth/LoginPage';
+import { RegisterPage } from '@/features/auth/RegisterPage';
+import { RequireAuth } from '@/features/auth/RequireAuth';
+import { RequireGuest } from '@/features/auth/RequireGuest';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
@@ -19,6 +24,17 @@ export const routes: RouteObject[] = [
         ErrorBoundary: CrashPage,
         children: [
           { index: true, Component: HomePage },
+          {
+            Component: RequireGuest,
+            children: [
+              { path: 'login', Component: LoginPage },
+              { path: 'register', Component: RegisterPage },
+            ],
+          },
+          {
+            Component: RequireAuth,
+            children: [{ path: 'account', Component: AccountPage }],
+          },
           { path: '*', Component: NotFoundPage },
         ],
       },

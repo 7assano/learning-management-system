@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 
 import { CONTENT_ID, focusContent } from '@/components/focusContent';
+import { FormAlert } from '@/components/FormAlert';
+import { AccountMenu } from '@/features/auth/AccountMenu';
+import type { NoticeState } from '@/features/auth/authNavigation';
+import { useSession } from '@/features/auth/session';
 
 export function AppLayout() {
   const { t } = useTranslation();
@@ -17,10 +21,11 @@ export function AppLayout() {
         {t('layout.skipToContent')}
       </a>
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-5xl px-4 py-4">
-          <Link to="/" className="text-lg font-bold">
+        <div className="mx-auto flex min-h-18 max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4">
+          <Link to="/" className="me-auto text-lg font-bold">
             {t('app.name')}
           </Link>
+          <AccountMenu />
         </div>
       </header>
       <main
@@ -28,10 +33,29 @@ export function AppLayout() {
         tabIndex={-1}
         className="mx-auto max-w-5xl px-4 py-8 outline-none"
       >
+        <AlreadyLoggedInNotice />
         <Outlet />
       </main>
       <ScrollRestoration />
     </div>
+  );
+}
+
+/** Nobody should think that they are using the account they just typed. */
+function AlreadyLoggedInNotice() {
+  const { t } = useTranslation();
+  const { data: user } = useSession();
+  const state = useLocation().state as NoticeState | null;
+
+  return (
+    user &&
+    state?.isAlreadyLoggedIn && (
+      <div className="mb-6">
+        <FormAlert>
+          {t('account.alreadyLoggedIn')} <bdi>{user.email}</bdi>
+        </FormAlert>
+      </div>
+    )
   );
 }
 

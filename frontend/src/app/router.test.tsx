@@ -1,18 +1,15 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { createMemoryRouter, type RouteObject } from 'react-router';
-import { RouterProvider } from 'react-router/dom';
+import type { RouteObject } from 'react-router';
 import { expect, test, vi } from 'vitest';
 
 import { AppLayout } from '@/app/AppLayout';
 import { routes } from '@/app/router';
+import { renderApp } from '@/test/renderApp';
 
-function renderAt(path: string, appRoutes: RouteObject[] = routes) {
-  const router = createMemoryRouter(appRoutes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
-
-  return router;
+function renderAt(path: string, appRoutes?: RouteObject[]) {
+  return renderApp(path, { routes: appRoutes }).router;
 }
 
 function Broken(): never {
