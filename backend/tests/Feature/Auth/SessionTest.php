@@ -69,7 +69,7 @@ class SessionTest extends AuthTestCase
         }
 
         $this->assertCount(4, collect(Route::getRoutes())->filter(
-            fn ($route) => str_starts_with($route->uri(), 'api/'),
+            fn ($route) => str_starts_with($route->uri(), 'api/v1/auth/'),
         ));
     }
 

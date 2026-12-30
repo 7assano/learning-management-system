@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\UserRole;
+use App\Models\Role;
+use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -65,6 +68,22 @@ abstract class AuthTestCase extends TestCase
         }
 
         return $response;
+    }
+
+    protected function userWithRoles(UserRole ...$roles): User
+    {
+        $user = User::factory()->create(['password' => self::PASSWORD]);
+        $user->roles()->attach(Role::whereIn('name', $roles)->get());
+
+        return $user;
+    }
+
+    protected function actAs(User $user): void
+    {
+        $this->spa('POST', '/api/v1/auth/login', [
+            'email' => $user->email,
+            'password' => self::PASSWORD,
+        ])->assertOk();
     }
 
     protected function sessionCookie(): string
