@@ -70,6 +70,22 @@ docker compose exec php php artisan db:seed --class=RoleSeeder
 
 The application is at <http://localhost:8080>. Database tools can connect to `127.0.0.1:3307`.
 
+### PHP Packages
+
+The containers keep PHP packages in a Docker volume (`lms_vendor`), not in `backend/vendor`. Reading thousands of small files from a Windows folder made each request take more than a second. Your own code stays in `backend/`, and changes appear within a few seconds without a restart.
+
+Run Composer in the container, and install again whenever `composer.lock` changes, for example after pulling:
+
+```bash
+docker compose exec php composer install
+```
+
+Editors read `backend/vendor` for code completion. The containers do not use that copy. To create or refresh it:
+
+```bash
+docker compose cp php:/var/www/html/vendor backend
+```
+
 ### Create the First Admin
 
 People who register in the application always become students. Creating an admin is a separate step for whoever runs the server, done once per installation:
@@ -101,4 +117,4 @@ This uses an in-memory SQLite database and skips the tests that need real row lo
 
 ### Stop the Containers
 
-Use `docker compose down`. Do not add `-v`: it deletes the database volume.
+Use `docker compose down`. Do not add `-v`: it deletes the volumes, including the database.
