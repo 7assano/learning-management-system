@@ -1,14 +1,18 @@
 <?php
 
 /**
- * Removes the admin role from one user in its own process and database
- * connection. Used by LastAdminConcurrencyTest.
+ * Changes admins in its own process and database connection. Used by the
+ * concurrency tests.
+ *
+ * Usage: admin-worker.php remove <user id>
+ *        admin-worker.php create <email prefix>
  *
  * Reads a start time (Unix, with fractions) per line and answers each with
- * "removed", "conflict" or an error.
+ * "done", "refused" or an error.
  */
 
 use App\Enums\UserRole;
+use App\Exceptions\AdminExistsException;
 use App\Models\User;
 use App\Services\UserRoleService;
 use Illuminate\Contracts\Console\Kernel;
@@ -20,8 +24,18 @@ require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-$user = User::findOrFail($argv[1]);
 $service = $app->make(UserRoleService::class);
+[, $action, $target] = $argv;
+$round = 0;
+
+if ($action === 'remove') {
+    $user = User::findOrFail($target);
+    $change = fn () => $service->remove($user, $user, UserRole::Admin);
+} else {
+    $change = function () use ($service, $target, &$round): void {
+        $service->createAdminFromConsole('Worker', $target.(++$round).'@example.com', 'worker-password');
+    };
+}
 
 echo 'ready '.DB::selectOne('select connection_id() as id')->id.PHP_EOL;
 
@@ -31,10 +45,10 @@ while (($start = fgets(STDIN)) !== false) {
     }
 
     try {
-        $service->remove($user, $user, UserRole::Admin);
-        echo 'removed'.PHP_EOL;
-    } catch (ConflictHttpException) {
-        echo 'conflict'.PHP_EOL;
+        $change();
+        echo 'done'.PHP_EOL;
+    } catch (ConflictHttpException|AdminExistsException) {
+        echo 'refused'.PHP_EOL;
     } catch (Throwable $e) {
         echo 'error '.str_replace(PHP_EOL, ' ', $e->getMessage()).PHP_EOL;
     }

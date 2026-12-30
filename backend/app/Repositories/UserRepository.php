@@ -68,6 +68,13 @@ class UserRepository
         return $user->roles()->detach($role) > 0;
     }
 
+    public function countWithRole(UserRole $role): int
+    {
+        $record = Role::where('name', $role->value)->first() ?? $this->missingRole($role);
+
+        return $record->users()->count();
+    }
+
     /**
      * Holds the role's row until the current transaction ends.
      */
