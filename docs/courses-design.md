@@ -1,0 +1,178 @@
+# Courses Design
+
+The agreed design for courses, their content, enrollment and progress. Quizzes, questions, grades, certificates, payments and reviews are part of the project but belong to later stages. All courses are free for now.
+
+## Data Model
+
+```mermaid
+erDiagram
+    users ||--o{ courses : "teaches"
+    categories ||--o{ courses : "groups"
+    courses ||--o{ sections : "contains"
+    sections ||--o{ lessons : "contains"
+    users ||--o{ enrollments : "has"
+    courses ||--o{ enrollments : "receives"
+    enrollments ||--o{ lesson_progress : "tracks"
+    lessons ||--o{ lesson_progress : "completed in"
+```
+
+Every table also has `id`, `created_at` and `updated_at`. A `?` marks a column that can be `NULL`.
+
+| Table | Columns | Unique | Other indexes |
+|---|---|---|---|
+| `categories` | `name`, `slug` | `name`; `slug` | |
+| `courses` | `instructor_id`, `category_id`, `title`, `slug`, `description?`, `status`, `published_at?` | `slug` | `instructor_id`; `category_id`; (`status`, `published_at`) |
+| `sections` | `course_id`, `title`, `position` | | (`course_id`, `position`) |
+| `lessons` | `section_id`, `title`, `type`, `content?`, `video_url?`, `duration_seconds?`, `position`, `is_preview` | | (`section_id`, `position`) |
+| `enrollments` | `user_id`, `course_id`, `status`, `enrolled_at`, `completed_at?` | (`user_id`, `course_id`) | `course_id` |
+| `lesson_progress` | `enrollment_id`, `lesson_id`, `completed_at` | (`enrollment_id`, `lesson_id`) | `lesson_id` |
+
+Fixed values are stored as text and defined in PHP enums:
+
+| Enum | Values |
+|---|---|
+| `CourseStatus` | `draft` (default), `published`, `archived` |
+| `LessonType` | `text`, `video` |
+| `EnrollmentStatus` | `active` (default), `cancelled` |
+
+### Deleting
+
+The database enforces these rules:
+
+| Deleting | Result |
+|---|---|
+| A user who teaches a course or has an enrollment | Refused |
+| A category that has courses | Refused |
+| A course with any enrollment, even a cancelled one | Refused. Archive it instead |
+| A course without enrollments | Also deletes its sections and lessons |
+| A section or lesson | Also deletes the lessons inside it and their progress. Enrollments stay |
+| An enrollment with progress | Refused. Cancelling only changes `status` |
+
+## Rules Enforced by the Application
+
+The database does not check the rules in this section.
+
+### Courses
+
+- A course has one instructor, who must hold the `instructor` role when the course is assigned.
+- A new course is a `draft`. The only status changes are `draft → published → archived → published`.
+- Publishing needs at least one lesson.
+- `published_at` is the first time the course was published. Archiving and restoring keep it.
+- `slug` cannot change after the first publication.
+- An archived course leaves the public list and accepts no new or reactivated enrollments. Students with an active enrollment keep access to its content.
+
+### Sections and Lessons
+
+| `type` | `content` | `video_url` |
+|---|---|---|
+| `text` | Required | Must be `NULL` |
+| `video` | Optional | Required |
+
+- Videos are external links. The application does not store video files.
+- Lists are sorted by `position`, then `id`. `position` is not unique, because swapping two items would break a unique rule halfway through.
+- Reordering runs in a transaction that locks the parent record.
+- A lesson can move only between sections of the same course.
+- The last lesson of a published or archived course cannot be deleted, and neither can the section that holds it.
+
+### Enrollment
+
+- Enrolling is idempotent:
+
+| Existing enrollment | Result |
+|---|---|
+| None | A new enrollment |
+| `active` | The same enrollment, unchanged |
+| `cancelled` | The same enrollment, active again with its progress |
+
+- Cancelling keeps the enrollment and its progress.
+- Instructors cannot enroll in their own courses.
+
+### Progress and Completion
+
+- A lesson can be completed only through an enrollment in its own course. `lesson_progress` cannot guarantee this by itself, so the service checks it before saving.
+- `lesson_progress.completed_at` is when the student completed that lesson. Undoing it deletes the row.
+- `enrollments.completed_at` is the first time the student completed the course. It does not mean that every current lesson is complete, and it is never cleared.
+- The progress percentage is calculated from the current lessons and is not stored.
+- Deleting a lesson checks the active enrollments again. Those whose remaining lessons are all complete get `completed_at` if it is empty. The deletion and this check share one transaction.
+- Reactivating an enrollment does the same check, because deleting a lesson skips cancelled enrollments.
+
+### Concurrency
+
+These operations lock the course record first, inside a transaction: publishing, archiving, restoring, enrolling, completing a lesson, and adding or deleting a lesson.
+
+## Permissions
+
+| Action | Visitor | Student | Instructor (own courses) | Admin |
+|---|:---:|:---:|:---:|:---:|
+| View published courses and preview lessons | ✓ | ✓ | ✓ | ✓ |
+| Enroll in a published course, and cancel | – | ✓ | – | – |
+| View all lessons | – | Active enrollment | ✓ | ✓ |
+| Record progress | – | Active enrollment | – | – |
+| Create, edit and publish a course and its content | – | – | ✓ | – |
+| Delete a course without enrollments | – | – | ✓ | – |
+| Archive a course | – | – | ✓ | ✓ |
+| Restore an archived course | – | – | – | ✓ |
+| Manage categories | – | – | – | ✓ |
+
+- A user with several roles has the permissions of all of them. A student who is also an instructor can enroll in other instructors' courses.
+- An instructor who loses the role stays the owner of their courses but can no longer change them.
+- Only admins restore courses, because the data does not say who archived them.
+
+## API
+
+All paths start with `/api/v1`.
+
+### Public
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /categories` | List categories |
+| `GET /courses` | List published courses, with search, filters and pages |
+| `GET /courses/{slug}` | Course details with section and lesson titles, without lesson content |
+| `GET /lessons/{lesson}` | Lesson content. Open to everyone for preview lessons of published courses, otherwise needs access |
+
+### Student
+
+| Endpoint | Purpose |
+|---|---|
+| `POST`, `DELETE /courses/{slug}/enrollment` | Enroll or reactivate, and cancel |
+| `GET /me/enrollments` | My courses with progress |
+| `GET /me/enrollments/{enrollment}` | Course outline with my progress, also for archived courses |
+| `PUT`, `DELETE /lessons/{lesson}/completion` | Mark a lesson complete, and undo |
+
+### Instructor
+
+| Endpoint | Purpose |
+|---|---|
+| `GET`, `POST /instructor/courses` | List my courses, and create one |
+| `GET`, `PATCH`, `DELETE /instructor/courses/{course}` | View, edit and delete |
+| `POST /instructor/courses/{course}/publish` | Publish |
+| `POST /instructor/courses/{course}/archive` | Archive |
+| `POST /instructor/courses/{course}/sections` | Add a section |
+| `PUT /instructor/courses/{course}/sections/order` | Reorder sections |
+| `PATCH`, `DELETE /instructor/sections/{section}` | Edit and delete a section |
+| `POST /instructor/sections/{section}/lessons` | Add a lesson |
+| `PUT /instructor/sections/{section}/lessons/order` | Reorder lessons |
+| `PATCH`, `DELETE /instructor/lessons/{lesson}` | Edit or move, and delete a lesson |
+
+### Admin
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /admin/courses`, `GET /admin/courses/{course}` | View courses in any status |
+| `POST /admin/courses/{course}/archive` | Archive |
+| `POST /admin/courses/{course}/restore` | Publish an archived course again |
+| `POST /admin/categories` | Add a category |
+| `PATCH`, `DELETE /admin/categories/{category}` | Edit and delete a category |
+
+### Errors
+
+Responses use the existing error format.
+
+| Status | Meaning |
+|---|---|
+| 401 | Not signed in |
+| 403 | Missing the required role or enrollment |
+| 404 | Not found, or hidden from this user, such as another instructor's draft |
+| 409 | Conflicts with the current data, such as publishing an empty course |
+| 422 | Invalid input |
