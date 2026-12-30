@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\EnforcedCsrfToken;
 use Tests\TestCase;
 
 class StatefulApiTest extends TestCase
@@ -89,16 +89,5 @@ class StatefulApiTest extends TestCase
             'Access-Control-Request-Method' => 'POST',
             'Access-Control-Request-Headers' => 'content-type,x-xsrf-token',
         ]);
-    }
-}
-
-/**
- * Laravel skips CSRF checks while running tests. This keeps them on.
- */
-class EnforcedCsrfToken extends ValidateCsrfToken
-{
-    protected function runningUnitTests(): bool
-    {
-        return false;
     }
 }

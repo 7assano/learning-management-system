@@ -49,7 +49,10 @@ learning-management-system/
 
 ## Running Locally
 
-Requires Docker with Docker Compose.
+Requirements:
+
+- Docker with Docker Compose v2. On Windows and macOS, Docker Desktop includes both.
+- Free ports 8080 (application) and 3307 (database). Both are open to this computer only.
 
 1. Copy `.env.example` to `.env`, and `backend/.env.example` to `backend/.env`.
 2. Set `DB_PASSWORD` to the same value in both files, and set `DB_ROOT_PASSWORD` in `.env`.
@@ -60,14 +63,42 @@ docker compose up -d --build
 docker compose exec php composer install
 docker compose exec php php artisan key:generate
 docker compose exec php php artisan migrate
+docker compose exec php php artisan db:seed --class=RoleSeeder
 ```
+
+`RoleSeeder` adds the `admin`, `instructor` and `student` roles. Registration fails without them. It is safe to run again, so run it on every deployment.
 
 The application is at <http://localhost:8080>. Database tools can connect to `127.0.0.1:3307`.
 
-Run the tests:
+### Create the First Admin
+
+People who register in the application always become students. Creating an admin is a separate step for whoever runs the server, done once per installation:
+
+```bash
+docker compose exec php php artisan app:create-admin
+```
+
+The command asks for an email, a name and a password of at least 12 characters. It needs an interactive terminal and does not accept the password as an option, so do not add it to setup or deployment scripts.
+
+If the email already has an account, the command shows it and asks before making it an admin. Emails are not verified, so first make sure the account belongs to the right person.
+
+After that, admins give roles to others through the API. If no admin can log in any more, add one with:
+
+```bash
+docker compose exec php php artisan app:create-admin --force
+```
+
+`--force` only allows adding an admin when one exists. It still asks for confirmation, and existing admins keep their role.
+
+### Run the Tests
+
 
 ```bash
 docker compose exec php php artisan test
 ```
 
-Stop the containers with `docker compose down`. Do not add `-v`: it deletes the database volume.
+This uses an in-memory SQLite database and skips the tests that need real row locks. GitHub Actions runs every test on MariaDB 11.4 for each pull request.
+
+### Stop the Containers
+
+Use `docker compose down`. Do not add `-v`: it deletes the database volume.

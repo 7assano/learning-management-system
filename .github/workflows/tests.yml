@@ -1,0 +1,92 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  sqlite:
+    name: SQLite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: bcmath, gd, intl, mbstring, pcntl, pdo_sqlite, zip
+          coverage: none
+
+      - name: Install
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+
+      # Uses the in-memory database from phpunit.xml. The lock tests are skipped here.
+      - name: Test
+        run: vendor/bin/phpunit
+
+  mariadb:
+    name: MariaDB 11.4, with lock tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: isolated_test
+          MARIADB_DATABASE: lms_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    # These override phpunit.xml. The database exists only for this job. The
+    # lock tests need root, to see which connection is waiting.
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: lms_test
+      DB_USERNAME: root
+      DB_PASSWORD: isolated_test
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: bcmath, gd, intl, mbstring, pcntl, pdo_mysql, zip
+          coverage: none
+
+      - name: Install
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate --force
+
+      # A skipped test fails the job, so the lock tests cannot be left out unnoticed.
+      - name: Test
+        run: vendor/bin/phpunit --fail-on-skipped

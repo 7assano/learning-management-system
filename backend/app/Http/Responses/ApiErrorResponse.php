@@ -2,6 +2,7 @@
 
 namespace App\Http\Responses;
 
+use App\Exceptions\ApiException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -51,6 +52,9 @@ class ApiErrorResponse
                 $e->status, 'The given data was invalid.', 'validation_failed', $e->errors(),
             ),
             $e instanceof AuthenticationException => self::make(401),
+            $e instanceof ApiException => self::make(
+                $e->getStatusCode(), $e->getMessage(), $e->errorCode,
+            ),
             $e instanceof HttpExceptionInterface => self::make(
                 $e->getStatusCode(), $e->getMessage(), headers: $e->getHeaders(),
             ),
@@ -67,9 +71,12 @@ class ApiErrorResponse
     ): JsonResponse {
         $statusText = Response::$statusTexts[$status] ?? 'Error';
 
-        // Messages of server errors are never shown, whatever the status.
-        $message = self::MESSAGES[$status]
-            ?? ($status < 500 && $message !== '' ? $message : $statusText.'.');
+        // An explicit code comes with a message written for the client. Otherwise,
+        // messages of server errors are never shown, whatever the status.
+        if ($code === null) {
+            $message = self::MESSAGES[$status]
+                ?? ($status < 500 && $message !== '' ? $message : $statusText.'.');
+        }
 
         $body = [
             'message' => $message,
