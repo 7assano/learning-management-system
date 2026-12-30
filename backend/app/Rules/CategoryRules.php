@@ -19,18 +19,10 @@ final class CategoryRules
     }
 
     /**
-     * Lowercase English letters and digits, with single hyphens between words.
-     *
      * @return list<mixed>
      */
     public static function slug(?Category $current = null): array
     {
-        return [
-            'required',
-            'string',
-            'max:255',
-            'regex:/\A[a-z0-9]+(-[a-z0-9]+)*\z/',
-            Rule::unique(Category::class)->ignore($current),
-        ];
+        return ['required', ...SlugRules::format(), Rule::unique(Category::class)->ignore($current)];
     }
 }

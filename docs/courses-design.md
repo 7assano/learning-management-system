@@ -58,7 +58,10 @@ The database does not check the rules in this section.
 - A new course is a `draft`. The only status changes are `draft → published → archived → published`.
 - Publishing needs at least one lesson.
 - `published_at` is the first time the course was published. Archiving and restoring keep it.
-- `slug` cannot change after the first publication.
+- The instructor writes the `slug`, in the same format as category slugs. It cannot change after the first publication, even while the course is archived. Trying to change it returns 409 with the code `course_slug_locked`. Sending the current value is fine.
+- The other fields can change in any status. Changes to a published course are visible at once, without a review.
+- A course can be deleted in any status when it has no enrollments. Otherwise the response is 409 with the code `course_has_enrollments`.
+- `title` has up to 255 characters and `description` up to 10,000.
 - An archived course leaves the public list and accepts no new or reactivated enrollments. Students with an active enrollment keep access to its content.
 
 ### Categories
@@ -104,7 +107,17 @@ The database does not check the rules in this section.
 
 ### Concurrency
 
-These operations lock the course record first, inside a transaction: publishing, archiving, restoring, enrolling, completing a lesson, and adding or deleting a lesson.
+These operations lock the course record first, inside a transaction: editing and deleting a course, publishing, archiving, restoring, enrolling, completing a lesson, and adding or deleting a lesson.
+
+When two requests conflict, the one that finishes first wins:
+
+| First | Second |
+|---|---|
+| A category is deleted | Adding a course to it returns 422 on `category_id` |
+| A course is added to a category | Deleting the category returns 409 `category_in_use` |
+| A student enrolls | Deleting the course returns 409 `course_has_enrollments` |
+| A course is deleted | Enrolling fails and saves nothing |
+| A course is published | Changing its `slug` returns 409 `course_slug_locked` |
 
 ## Permissions
 

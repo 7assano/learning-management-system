@@ -31,4 +31,14 @@ class ApiException extends HttpException
     {
         return new self(409, 'category_in_use', 'This category has courses and cannot be deleted.');
     }
+
+    public static function courseSlugLocked(): self
+    {
+        return new self(409, 'course_slug_locked', 'The slug cannot change after the course was published.');
+    }
+
+    public static function courseHasEnrollments(): self
+    {
+        return new self(409, 'course_has_enrollments', 'This course has enrollments and cannot be deleted. Archive it instead.');
+    }
 }

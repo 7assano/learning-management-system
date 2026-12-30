@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\Instructor;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserRoleController;
 use App\Http\Middleware\EnsureGuestSession;
@@ -21,6 +22,19 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
 });
 
 Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+
+// Instructors only, each with their own courses.
+Route::prefix('instructor')->name('instructor.')->middleware('auth:sanctum')->group(function (): void {
+    Route::controller(Instructor\CourseController::class)
+        ->prefix('courses')->name('courses.')->whereNumber('course')
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('{course}', 'show')->name('show');
+            Route::patch('{course}', 'update')->name('update');
+            Route::delete('{course}', 'destroy')->name('destroy');
+        });
+});
 
 // Admins only. Permissions are checked in the policies.
 Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(function (): void {
