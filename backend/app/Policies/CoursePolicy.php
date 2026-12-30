@@ -16,6 +16,15 @@ class CoursePolicy
     }
 
     /**
+     * Enroll, cancel and view their own enrollments. EnrollmentService checks
+     * the course itself.
+     */
+    public function enroll(User $actor): bool
+    {
+        return $actor->hasRole(UserRole::Student);
+    }
+
+    /**
      * View every course, archive and restore. Does not include editing.
      */
     public function administer(User $actor): bool

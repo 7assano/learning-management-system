@@ -8,6 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * A published course as everyone sees it. Add nothing private here: it needs no account.
+ * EnrollmentDetailsResource shows the same fields to enrolled students.
  *
  * @mixin Course
  */

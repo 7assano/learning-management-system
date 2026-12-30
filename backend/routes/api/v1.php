@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CourseController;
+use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\Instructor;
 use App\Http\Controllers\Api\V1\LessonController;
 use App\Http\Controllers\Api\V1\UserController;
@@ -28,6 +29,14 @@ Route::get('categories', [CategoryController::class, 'index'])->name('categories
 Route::get('courses', [CourseController::class, 'index'])->name('courses.index');
 Route::get('courses/{slug}', [CourseController::class, 'show'])->name('courses.show');
 Route::get('lessons/{lesson}', [LessonController::class, 'show'])->whereNumber('lesson')->name('lessons.show');
+
+// Students only, each with their own enrollments.
+Route::controller(EnrollmentController::class)->middleware('auth:sanctum')->group(function (): void {
+    Route::post('courses/{slug}/enrollment', 'store')->name('courses.enrollment.store');
+    Route::delete('courses/{slug}/enrollment', 'destroy')->name('courses.enrollment.destroy');
+    Route::get('me/enrollments', 'index')->name('me.enrollments.index');
+    Route::get('me/enrollments/{enrollment}', 'show')->whereNumber('enrollment')->name('me.enrollments.show');
+});
 
 // Instructors only, each with their own courses.
 Route::prefix('instructor')->name('instructor.')->middleware('auth:sanctum')->group(function (): void {

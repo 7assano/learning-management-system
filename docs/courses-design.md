@@ -94,14 +94,19 @@ The database does not check the rules in this section.
 
 - Enrolling is idempotent:
 
-| Existing enrollment | Result |
-|---|---|
-| None | A new enrollment |
-| `active` | The same enrollment, unchanged |
-| `cancelled` | The same enrollment, active again with its progress |
+| Existing enrollment | Published course | Archived course |
+|---|---|---|
+| None | A new enrollment (201) | 404 |
+| `active` | The same enrollment, unchanged (200) | The same enrollment, unchanged (200) |
+| `cancelled` | The same enrollment, active again with its progress (200) | 404 |
 
-- Cancelling keeps the enrollment and its progress.
-- Instructors cannot enroll in their own courses.
+- `enrolled_at` is the first time the student enrolled. Coming back keeps it.
+- Cancelling keeps the enrollment and its progress, and returns 204, also when it was already cancelled. A student who never enrolled gets 404.
+- A student can cancel in an archived course, but cannot come back until the course is restored. The frontend should warn about this.
+- Instructors cannot enroll in their own courses. The response is 409 with the code `own_course`.
+- A draft returns 404 to everyone here.
+- Students list their own enrollments: the active ones, or the cancelled ones with `status=cancelled`. The latest `enrolled_at` comes first, then the highest `id`.
+- The details of an enrollment show the same course fields as the public page, plus the course `status`, without `content` and `video_url`. Cancelled enrollments and those of other students return 404.
 
 ### Progress and Completion
 
@@ -114,7 +119,7 @@ The database does not check the rules in this section.
 
 ### Concurrency
 
-These operations lock the course record first, inside a transaction: editing and deleting a course, publishing, archiving, restoring, enrolling, completing a lesson, and every change to a section or lesson, including reordering.
+These operations lock the course record first, inside a transaction: editing and deleting a course, publishing, archiving, restoring, enrolling, cancelling, completing a lesson, and every change to a section or lesson, including reordering.
 
 When two requests conflict, the one that finishes first wins:
 
@@ -123,7 +128,8 @@ When two requests conflict, the one that finishes first wins:
 | A category is deleted | Adding a course to it returns 422 on `category_id` |
 | A course is added to a category | Deleting the category returns 409 `category_in_use` |
 | A student enrolls | Deleting the course returns 409 `course_has_enrollments` |
-| A course is deleted | Enrolling fails and saves nothing |
+| A course is deleted or archived | Enrolling returns 404 and saves nothing |
+| A student enrolls | The same student enrolling again gets the same enrollment |
 | A course is published | Changing its `slug` returns 409 `course_slug_locked` |
 | A course is published | Deleting its only lesson returns 409 `course_needs_lesson` |
 | The only lesson of a draft is deleted | Publishing returns 409 `course_needs_lesson` |
@@ -190,8 +196,8 @@ These endpoints have no request limit yet. Add one together with trusted proxies
 | Endpoint | Purpose |
 |---|---|
 | `POST`, `DELETE /courses/{slug}/enrollment` | Enroll or reactivate, and cancel |
-| `GET /me/enrollments` | My courses with progress |
-| `GET /me/enrollments/{enrollment}` | Course outline with my progress, also for archived courses |
+| `GET /me/enrollments` | My courses with progress, with pages. Active ones unless `status` says otherwise |
+| `GET /me/enrollments/{enrollment}` | Course outline with my progress, for an active enrollment, also in an archived course |
 | `PUT`, `DELETE /lessons/{lesson}/completion` | Mark a lesson complete, and undo |
 
 ### Instructor

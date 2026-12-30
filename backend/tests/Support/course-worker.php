@@ -10,7 +10,6 @@
  * invalid field.
  */
 
-use App\Enums\CourseStatus;
 use App\Exceptions\ApiException;
 use App\Models\Category;
 use App\Models\Course;
@@ -20,6 +19,7 @@ use App\Models\User;
 use App\Services\CategoryService;
 use App\Services\CourseService;
 use App\Services\CourseStatusService;
+use App\Services\EnrollmentService;
 use App\Services\LessonService;
 use App\Services\SectionService;
 use Illuminate\Contracts\Console\Kernel;
@@ -34,6 +34,7 @@ $app->make(Kernel::class)->bootstrap();
 
 $courses = $app->make(CourseService::class);
 $statuses = $app->make(CourseStatusService::class);
+$enrollments = $app->make(EnrollmentService::class);
 $sections = $app->make(SectionService::class);
 $lessons = $app->make(LessonService::class);
 [, $action, $json] = $argv;
@@ -66,17 +67,8 @@ $change = match ($action) {
     'publish' => fn () => $statuses->publish(User::findOrFail($values['actor_id']), $record),
     'archive' => fn () => $statuses->archive(User::findOrFail($values['actor_id']), $record),
     'restore' => fn () => $statuses->restore(User::findOrFail($values['actor_id']), $record),
-
-    // A stand-in that locks and checks the way the service will. Replace it when that exists.
-    'enroll' => fn () => DB::transaction(function () use ($id, $values): void {
-        $course = Course::whereKey($id)->lockForUpdate()->firstOrFail();
-
-        if ($course->status !== CourseStatus::Published) {
-            throw ApiException::courseStatusConflict($course->status);
-        }
-
-        $course->enrollments()->forceCreate(['user_id' => $values['user_id'], 'enrolled_at' => now()]);
-    }),
+    'enroll' => fn () => $enrollments->enroll(User::findOrFail($values['user_id']), $record),
+    'cancel' => fn () => $enrollments->cancel(User::findOrFail($values['user_id']), $record),
 };
 
 echo 'ready '.DB::selectOne('select connection_id() as id')->id.PHP_EOL;

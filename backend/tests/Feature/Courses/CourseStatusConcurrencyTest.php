@@ -5,19 +5,15 @@ namespace Tests\Feature\Courses;
 use App\Enums\CourseStatus;
 use App\Enums\EnrollmentStatus;
 use App\Models\Course;
-use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\Section;
 use App\Models\User;
 use App\Services\CourseService;
 use App\Services\CourseStatusService;
+use App\Services\EnrollmentService;
 use App\Services\LessonService;
 use Tests\Support\CourseConcurrencyTestCase;
 
-/**
- * Enrolling has no service yet. Its stand-in locks the course first, as the
- * design requires.
- */
 class CourseStatusConcurrencyTest extends CourseConcurrencyTestCase
 {
     private User $actor;
@@ -137,7 +133,7 @@ class CourseStatusConcurrencyTest extends CourseConcurrencyTestCase
         $course = $this->course(CourseStatus::Published);
 
         $answer = $this->race(
-            fn () => Enrollment::factory()->for($this->lock($course))->for($this->actor)->create(),
+            fn () => app(EnrollmentService::class)->enroll($this->actor, $course),
             'archive', $this->values($course),
         );
 
@@ -155,7 +151,7 @@ class CourseStatusConcurrencyTest extends CourseConcurrencyTestCase
             'enroll', ['id' => $course->id, 'user_id' => $this->actor->id],
         );
 
-        $this->assertSame('course_status_conflict', $answer);
+        $this->assertSame('not_found', $answer);
         $this->assertDatabaseCount('enrollments', 0);
     }
 
