@@ -58,6 +58,14 @@ class CourseRepository
     }
 
     /**
+     * Finds a course in any status. The caller decides who may know that it exists.
+     */
+    public function findBySlugOrFail(string $slug): Course
+    {
+        return Course::where('slug', $slug)->firstOrFail();
+    }
+
+    /**
      * Courses of every instructor, in any status.
      *
      * @return LengthAwarePaginator<int, Course>

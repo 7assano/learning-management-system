@@ -5,19 +5,15 @@ namespace Tests\Feature\Courses;
 use App\Enums\CourseStatus;
 use App\Models\Category;
 use App\Models\Course;
-use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\Section;
 use App\Models\User;
 use App\Services\CategoryService;
 use App\Services\CourseService;
 use App\Services\CourseStatusService;
+use App\Services\EnrollmentService;
 use Tests\Support\CourseConcurrencyTestCase;
 
-/**
- * Enrolling has no service yet. Its stand-in locks the course first, as the
- * design requires.
- */
 class CourseConcurrencyTest extends CourseConcurrencyTestCase
 {
     public function test_two_courses_cannot_be_added_with_the_same_slug(): void
@@ -113,7 +109,7 @@ class CourseConcurrencyTest extends CourseConcurrencyTestCase
         $student = User::factory()->create();
 
         $answer = $this->race(
-            fn () => Enrollment::factory()->for($this->lock($course))->for($student)->create(),
+            fn () => app(EnrollmentService::class)->enroll($student, $course),
             'delete', ['id' => $course->id],
         );
 

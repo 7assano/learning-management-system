@@ -20,6 +20,7 @@ class SectionService
         private readonly SectionRepository $sections,
         private readonly LessonService $lessons,
         private readonly ContentOrder $order,
+        private readonly CourseCompletion $completion,
     ) {}
 
     public function add(Course $course, string $title): Section
@@ -46,7 +47,8 @@ class SectionService
     }
 
     /**
-     * Also deletes the lessons in the section and their progress.
+     * Also deletes the lessons in the section and their progress, and completes
+     * the course for students who had only these left.
      *
      * @throws ApiException when a published or archived course would have no lessons left
      */
@@ -59,6 +61,7 @@ class SectionService
             $this->lessons->ensureSomeRemain($course, $section->lessons()->count());
             $this->sections->delete($section);
             $this->order->closeGaps($course->sections());
+            $this->completion->checkAll($course);
         });
     }
 

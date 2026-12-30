@@ -24,6 +24,9 @@ class LessonSummaryResource extends JsonResource
             'type' => $this->type,
             'duration_seconds' => $this->duration_seconds,
             'is_preview' => $this->is_preview,
+
+            // Only for students, whose own record is then the only one loaded.
+            'completed_at' => $this->whenLoaded('progress', fn () => $this->progress->first()?->completed_at),
         ];
     }
 }

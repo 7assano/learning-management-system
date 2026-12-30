@@ -5,6 +5,7 @@ namespace Tests\Support;
 use App\Models\Category;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\LessonProgress;
 use Closure;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,7 @@ abstract class CourseConcurrencyTestCase extends ConcurrencyTestCase
 
     protected function deleteTestData(): void
     {
+        LessonProgress::query()->delete();
         Enrollment::query()->delete();
         Course::query()->delete();
         Category::query()->delete();
@@ -41,10 +43,5 @@ abstract class CourseConcurrencyTestCase extends ConcurrencyTestCase
         DB::commit();
 
         return $this->answer($worker);
-    }
-
-    protected function lock(Course $course): Course
-    {
-        return Course::whereKey($course->id)->lockForUpdate()->sole();
     }
 }
