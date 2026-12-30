@@ -1,6 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\CourseController;
+use App\Http\Controllers\Api\V1\Instructor;
+use App\Http\Controllers\Api\V1\LessonController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserRoleController;
 use App\Http\Middleware\EnsureGuestSession;
@@ -16,6 +21,65 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
 
     Route::post('logout', 'logout')->middleware('auth:web')->name('logout');
     Route::get('me', 'me')->middleware('auth:sanctum')->name('me');
+});
+
+// Open to everyone. LessonPolicy decides who can read a lesson.
+Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+Route::get('courses', [CourseController::class, 'index'])->name('courses.index');
+Route::get('courses/{slug}', [CourseController::class, 'show'])->name('courses.show');
+Route::get('lessons/{lesson}', [LessonController::class, 'show'])->whereNumber('lesson')->name('lessons.show');
+
+// Instructors only, each with their own courses.
+Route::prefix('instructor')->name('instructor.')->middleware('auth:sanctum')->group(function (): void {
+    Route::controller(Instructor\CourseController::class)
+        ->prefix('courses')->name('courses.')->whereNumber('course')
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('{course}', 'show')->name('show');
+            Route::patch('{course}', 'update')->name('update');
+            Route::delete('{course}', 'destroy')->name('destroy');
+            Route::post('{course}/publish', 'publish')->name('publish');
+            Route::post('{course}/archive', 'archive')->name('archive');
+        });
+
+    Route::controller(Instructor\SectionController::class)
+        ->name('sections.')->whereNumber(['course', 'section'])
+        ->group(function (): void {
+            Route::post('courses/{course}/sections', 'store')->name('store');
+            Route::put('courses/{course}/sections/order', 'reorder')->name('reorder');
+            Route::patch('sections/{section}', 'update')->name('update');
+            Route::delete('sections/{section}', 'destroy')->name('destroy');
+        });
+
+    Route::controller(Instructor\LessonController::class)
+        ->name('lessons.')->whereNumber(['section', 'lesson'])
+        ->group(function (): void {
+            Route::post('sections/{section}/lessons', 'store')->name('store');
+            Route::put('sections/{section}/lessons/order', 'reorder')->name('reorder');
+            Route::patch('lessons/{lesson}', 'update')->name('update');
+            Route::delete('lessons/{lesson}', 'destroy')->name('destroy');
+        });
+});
+
+// Admins only. Permissions are checked in the policies.
+Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(function (): void {
+    Route::controller(Admin\CategoryController::class)
+        ->prefix('categories')->name('categories.')->whereNumber('category')
+        ->group(function (): void {
+            Route::post('/', 'store')->name('store');
+            Route::patch('{category}', 'update')->name('update');
+            Route::delete('{category}', 'destroy')->name('destroy');
+        });
+
+    Route::controller(Admin\CourseController::class)
+        ->prefix('courses')->name('courses.')->whereNumber('course')
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('{course}', 'show')->name('show');
+            Route::post('{course}/archive', 'archive')->name('archive');
+            Route::post('{course}/restore', 'restore')->name('restore');
+        });
 });
 
 // Admins only. Permissions are checked in UserPolicy.

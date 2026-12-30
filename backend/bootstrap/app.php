@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        // Leading spaces have a meaning in Markdown, so lesson content is saved as sent.
+        $middleware->trimStrings(except: ['content']);
+
         // API guests get a 401 response instead of a redirect to a login page.
         $middleware->redirectGuestsTo(
             fn (Request $request) => $request->is('api/*') ? null : route('login'),
