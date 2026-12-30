@@ -14,9 +14,6 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Auth\AuthTestCase;
 
-/**
- * Enrolling has no service yet, so these tests create enrollments directly.
- */
 class LessonAccessTest extends AuthTestCase
 {
     private const URL = '/api/v1/lessons';
