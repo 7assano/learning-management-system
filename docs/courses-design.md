@@ -105,6 +105,7 @@ The database does not check the rules in this section.
 - A student can cancel in an archived course, but cannot come back until the course is restored. The frontend should warn about this.
 - Instructors cannot enroll in their own courses. The response is 409 with the code `own_course`.
 - A draft returns 404 to everyone here.
+- Students can ask whether they are enrolled in a course. A published course returns 200 with the enrollment, active or cancelled, or with `"data": null` when there is none. An archived course returns the enrollment, or 404 when there is none. A draft returns 404. Seeing a cancelled enrollment does not open its lessons.
 - Students list their own enrollments: the active ones, or the cancelled ones with `status=cancelled`. The latest `enrolled_at` comes first, then the highest `id`.
 - The details of an enrollment show the same course fields as the public page, plus the course `status` and each lesson's `completed_at`, without `content` and `video_url`. Cancelled enrollments and those of other students return 404.
 
@@ -208,6 +209,7 @@ These endpoints have no request limit yet. Add one together with trusted proxies
 
 | Endpoint | Purpose |
 |---|---|
+| `GET /courses/{slug}/enrollment` | My enrollment in this course with progress, or `null` |
 | `POST`, `DELETE /courses/{slug}/enrollment` | Enroll or reactivate, and cancel |
 | `GET /me/enrollments` | My courses with progress, with pages. Active ones unless `status` says otherwise |
 | `GET /me/enrollments/{enrollment}` | Course outline with my progress, for an active enrollment, also in an archived course |

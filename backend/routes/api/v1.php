@@ -33,6 +33,7 @@ Route::get('lessons/{lesson}', [LessonController::class, 'show'])->whereNumber('
 
 // Students only, each with their own enrollments and progress.
 Route::controller(EnrollmentController::class)->middleware('auth:sanctum')->group(function (): void {
+    Route::get('courses/{slug}/enrollment', 'status')->name('courses.enrollment.show');
     Route::post('courses/{slug}/enrollment', 'store')->name('courses.enrollment.store');
     Route::delete('courses/{slug}/enrollment', 'destroy')->name('courses.enrollment.destroy');
     Route::get('me/enrollments', 'index')->name('me.enrollments.index');
