@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Models\Category;
 use App\Repositories\CategoryRepository;
+use App\Support\ValidationMessage;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -70,7 +71,7 @@ class CategoryService
                 : 'name';
 
             throw ValidationException::withMessages([
-                $field => __('validation.unique', ['attribute' => $field]),
+                $field => ValidationMessage::for('unique', $field),
             ]);
         }
     }

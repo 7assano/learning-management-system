@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\Course;
 use App\Models\User;
 use App\Repositories\CourseRepository;
+use App\Support\ValidationMessage;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -77,12 +78,12 @@ class CourseService
             return $save();
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
-                'slug' => __('validation.unique', ['attribute' => 'slug']),
+                'slug' => ValidationMessage::for('unique', 'slug'),
             ]);
         } catch (QueryException $e) {
             throw $e->getCode() === self::INTEGRITY_VIOLATION
                 ? ValidationException::withMessages([
-                    'category_id' => __('validation.exists', ['attribute' => 'category id']),
+                    'category_id' => ValidationMessage::for('exists', 'category_id'),
                 ])
                 : $e;
         }

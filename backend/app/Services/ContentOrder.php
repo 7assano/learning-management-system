@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Lesson;
 use App\Models\Section;
+use App\Support\ValidationMessage;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\ValidationException;
 
@@ -33,7 +34,7 @@ class ContentOrder
 
         if (count($ids) !== $items->count() || $items->except($ids)->isNotEmpty()) {
             throw ValidationException::withMessages([
-                'ids' => 'The ids field must hold every current item exactly once.',
+                'ids' => ValidationMessage::for('current_items', 'ids'),
             ]);
         }
 

@@ -245,6 +245,8 @@ These endpoints have no request limit yet. Add one together with trusted proxies
 
 Responses use the existing error format.
 
+The messages in `errors` are Arabic when `Accept-Language` prefers Arabic, and English otherwise. `message` is always English: the frontend shows its own text for each `code`. New fields need an Arabic name in `backend/lang/ar/validation.php`.
+
 | Status | Meaning |
 |---|---|
 | 401 | Not signed in |

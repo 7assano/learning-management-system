@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Exceptions\ApiException;
 use App\Models\User;
 use App\Repositories\UserRepository;
+use App\Support\ValidationMessage;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
@@ -36,7 +37,7 @@ class AuthService
         } catch (UniqueConstraintViolationException) {
             // Another request took the email after it was validated.
             throw ValidationException::withMessages([
-                'email' => __('validation.unique', ['attribute' => 'email']),
+                'email' => ValidationMessage::for('unique', 'email'),
             ]);
         }
 
