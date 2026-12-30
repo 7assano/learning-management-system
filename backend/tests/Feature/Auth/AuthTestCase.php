@@ -35,6 +35,7 @@ abstract class AuthTestCase extends TestCase
             'sanctum.stateful' => ['localhost:5173'],
             'sanctum.middleware.validate_csrf_token' => EnforcedCsrfToken::class,
             'session.driver' => 'database',
+            'session.lottery' => [0, 100], // Random cleanup would change query counts.
         ]);
 
         $this->seed(RoleSeeder::class);
