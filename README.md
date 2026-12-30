@@ -143,6 +143,24 @@ npm run build
 
 `npm run format` fixes the formatting.
 
+### Frontend Structure
+
+```text
+frontend/src/
+├── api/          requests, CSRF and errors
+├── app/          routes, layout and query settings
+├── components/   shared by several pages
+├── locales/      texts and error messages
+├── pages/        pages that belong to no feature
+└── test/         test setup and the mock server
+```
+
+A page gets server data through a TanStack Query hook, which calls the client in `src/api`. ESLint does not allow `fetch` anywhere else.
+
+Texts live in `src/locales/ar.json`. Every error code of the API needs a text there, under `errors`.
+
+For right-to-left and left-to-right languages to share one layout, use Tailwind's logical classes, such as `ms-4` and `text-start`, instead of `ml-4` and `text-left`.
+
 ### Stop the Containers
 
 Use `docker compose down`. Do not add `-v`: it deletes the volumes, including the database.

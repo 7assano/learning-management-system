@@ -11,6 +11,10 @@ const noRawHtml = {
     'Raw HTML can run scripts written by other users. Render text or Markdown instead.',
 };
 
+const useApiClient = {
+  message: 'Use the client in src/api, which handles CSRF and errors.',
+};
+
 export default defineConfig([
   globalIgnores(['dist', 'coverage']),
   js.configs.recommended,
@@ -41,6 +45,20 @@ export default defineConfig([
           selector: 'Literal[value="dangerouslySetInnerHTML"]',
           ...noRawHtml,
         },
+      ],
+    },
+  },
+  {
+    // Separate rules on purpose: setting no-restricted-syntax again would
+    // replace the ban on raw HTML above.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/api/**'],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'fetch', ...useApiClient }],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'fetch', ...useApiClient },
+        { object: 'globalThis', property: 'fetch', ...useApiClient },
       ],
     },
   },
