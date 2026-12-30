@@ -42,4 +42,9 @@ abstract class CourseConcurrencyTestCase extends ConcurrencyTestCase
 
         return $this->answer($worker);
     }
+
+    protected function lock(Course $course): Course
+    {
+        return Course::whereKey($course->id)->lockForUpdate()->sole();
+    }
 }

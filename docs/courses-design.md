@@ -56,7 +56,9 @@ The database does not check the rules in this section.
 
 - A course has one instructor, who must hold the `instructor` role when the course is assigned.
 - A new course is a `draft`. The only status changes are `draft → published → archived → published`.
-- Publishing needs at least one lesson.
+- Any other change returns 409 with the code `course_status_conflict`. Asking for the status the course already has returns 200 and changes nothing.
+- Publishing and restoring need at least one lesson. Otherwise the response is 409 with the code `course_needs_lesson`.
+- Every real status change is written to the log after it is saved: the action, who did it, the course, and the old and new status.
 - `published_at` is the first time the course was published. Archiving and restoring keep it.
 - The instructor writes the `slug`, in the same format as category slugs. It cannot change after the first publication, even while the course is archived. Trying to change it returns 409 with the code `course_slug_locked`. Sending the current value is fine.
 - The other fields can change in any status. Changes to a published course are visible at once, without a review.
@@ -123,6 +125,9 @@ When two requests conflict, the one that finishes first wins:
 | A student enrolls | Deleting the course returns 409 `course_has_enrollments` |
 | A course is deleted | Enrolling fails and saves nothing |
 | A course is published | Changing its `slug` returns 409 `course_slug_locked` |
+| A course is published | Deleting its only lesson returns 409 `course_needs_lesson` |
+| The only lesson of a draft is deleted | Publishing returns 409 `course_needs_lesson` |
+| An admin archives a course | Publishing it as its instructor returns 409 `course_status_conflict` |
 | One of the last two lessons of a published course is deleted | Deleting the other returns 409 `course_needs_lesson` |
 | A lesson is added | Reordering with the old list returns 422 on `ids` |
 | A section is deleted | Adding a lesson to it returns 404, and moving one there returns 422 on `section_id` |
@@ -144,6 +149,7 @@ When two requests conflict, the one that finishes first wins:
 - A user with several roles has the permissions of all of them. A student who is also an instructor can enroll in other instructors' courses.
 - An instructor who loses the role stays the owner of their courses but can no longer change them.
 - Only admins restore courses, because the data does not say who archived them.
+- Admins can restore a course whose instructor lost the role. The instructor stays its owner and still cannot change it.
 
 ## API
 
@@ -186,7 +192,8 @@ All paths start with `/api/v1`.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /admin/courses`, `GET /admin/courses/{course}` | View courses in any status |
+| `GET /admin/courses` | List every course with its instructor, filtered by status or searched by title |
+| `GET /admin/courses/{course}` | View any course and its outline, without lesson content |
 | `POST /admin/courses/{course}/archive` | Archive |
 | `POST /admin/courses/{course}/restore` | Publish an archived course again |
 | `POST /admin/categories` | Add a category |

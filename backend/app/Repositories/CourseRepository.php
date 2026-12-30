@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Enums\CourseStatus;
 use App\Models\Course;
 use App\Models\User;
+use App\Support\LikePattern;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,6 +25,28 @@ class CourseRepository
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($perPage);
+    }
+
+    /**
+     * Courses of every instructor, in any status.
+     *
+     * @return LengthAwarePaginator<int, Course>
+     */
+    public function paginateAll(?string $search, ?CourseStatus $status, int $perPage): LengthAwarePaginator
+    {
+        return Course::query()
+            ->with(['category', 'instructor'])
+            ->when($status !== null, fn (Builder $query) => $query->where('status', $status))
+            ->when($search !== null, fn (Builder $query) => $query
+                ->whereRaw("title like ? escape '!'", [LikePattern::contains($search)]))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+    }
+
+    public function findOrFail(string $id): Course
+    {
+        return Course::with(['category', 'instructor'])->findOrFail($id);
     }
 
     /**
@@ -48,6 +71,20 @@ class CourseRepository
     public function update(Course $course, array $changes): void
     {
         $course->update($changes);
+    }
+
+    /**
+     * Keeps the date of the first publication.
+     */
+    public function setStatus(Course $course, CourseStatus $status): void
+    {
+        $course->status = $status;
+
+        if ($status === CourseStatus::Published) {
+            $course->published_at ??= now();
+        }
+
+        $course->save();
     }
 
     public function delete(Course $course): void

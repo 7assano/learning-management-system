@@ -14,4 +14,12 @@ class CoursePolicy
     {
         return $actor->hasRole(UserRole::Instructor);
     }
+
+    /**
+     * View every course, archive and restore. Does not include editing.
+     */
+    public function administer(User $actor): bool
+    {
+        return $actor->hasRole(UserRole::Admin);
+    }
 }

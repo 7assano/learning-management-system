@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Enums\UserRole;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\LikePattern;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -20,8 +21,7 @@ class UserRepository
         return User::query()
             ->with('roles')
             ->when($search !== null, function (Builder $query) use ($search): void {
-                // Match "%" and "_" literally. MariaDB and SQLite have different default escapes.
-                $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
+                $pattern = LikePattern::contains($search);
 
                 $query->where(fn (Builder $query) => $query
                     ->whereRaw("name like ? escape '!'", [$pattern])

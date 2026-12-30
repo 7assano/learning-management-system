@@ -11,6 +11,7 @@ use App\Http\Resources\CourseResource;
 use App\Models\Course;
 use App\Repositories\CourseRepository;
 use App\Services\CourseService;
+use App\Services\CourseStatusService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -67,6 +68,20 @@ class CourseController extends Controller
         $this->service->delete($this->find($request, $course));
 
         return response()->noContent();
+    }
+
+    public function publish(Request $request, string $course, CourseStatusService $status): CourseResource
+    {
+        return CourseResource::make(
+            $status->publish($request->user(), $this->find($request, $course)),
+        );
+    }
+
+    public function archive(Request $request, string $course, CourseStatusService $status): CourseResource
+    {
+        return CourseResource::make(
+            $status->archive($request->user(), $this->find($request, $course)),
+        );
     }
 
     private function find(Request $request, string $course): Course

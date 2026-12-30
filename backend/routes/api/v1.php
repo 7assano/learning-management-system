@@ -33,6 +33,8 @@ Route::prefix('instructor')->name('instructor.')->middleware('auth:sanctum')->gr
             Route::get('{course}', 'show')->name('show');
             Route::patch('{course}', 'update')->name('update');
             Route::delete('{course}', 'destroy')->name('destroy');
+            Route::post('{course}/publish', 'publish')->name('publish');
+            Route::post('{course}/archive', 'archive')->name('archive');
         });
 
     Route::controller(Instructor\SectionController::class)
@@ -62,6 +64,15 @@ Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(functi
             Route::post('/', 'store')->name('store');
             Route::patch('{category}', 'update')->name('update');
             Route::delete('{category}', 'destroy')->name('destroy');
+        });
+
+    Route::controller(Admin\CourseController::class)
+        ->prefix('courses')->name('courses.')->whereNumber('course')
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('{course}', 'show')->name('show');
+            Route::post('{course}/archive', 'archive')->name('archive');
+            Route::post('{course}/restore', 'restore')->name('restore');
         });
 });
 

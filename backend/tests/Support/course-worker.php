@@ -19,6 +19,7 @@ use App\Models\Section;
 use App\Models\User;
 use App\Services\CategoryService;
 use App\Services\CourseService;
+use App\Services\CourseStatusService;
 use App\Services\LessonService;
 use App\Services\SectionService;
 use Illuminate\Contracts\Console\Kernel;
@@ -32,6 +33,7 @@ $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
 $courses = $app->make(CourseService::class);
+$statuses = $app->make(CourseStatusService::class);
 $sections = $app->make(SectionService::class);
 $lessons = $app->make(LessonService::class);
 [, $action, $json] = $argv;
@@ -48,8 +50,6 @@ $record = match ($action) {
     default => Course::findOrFail($id),
 };
 
-$lock = fn (): Course => Course::whereKey($id)->lockForUpdate()->firstOrFail();
-
 $change = match ($action) {
     'create' => fn () => $courses->create($record, $values),
     'update' => fn () => $courses->update($record, $values),
@@ -63,15 +63,20 @@ $change = match ($action) {
     'update-lesson' => fn () => $lessons->update($record, $values),
     'delete-lesson' => fn () => $lessons->delete($record),
 
-    // Stand-ins that lock the way the services will. Replace them when those exist.
-    'publish' => fn () => DB::transaction(fn () => $lock()->forceFill([
-        'status' => CourseStatus::Published,
-        'published_at' => now(),
-    ])->save()),
-    'enroll' => fn () => DB::transaction(fn () => $lock()->enrollments()->forceCreate([
-        'user_id' => $values['user_id'],
-        'enrolled_at' => now(),
-    ])),
+    'publish' => fn () => $statuses->publish(User::findOrFail($values['actor_id']), $record),
+    'archive' => fn () => $statuses->archive(User::findOrFail($values['actor_id']), $record),
+    'restore' => fn () => $statuses->restore(User::findOrFail($values['actor_id']), $record),
+
+    // A stand-in that locks and checks the way the service will. Replace it when that exists.
+    'enroll' => fn () => DB::transaction(function () use ($id, $values): void {
+        $course = Course::whereKey($id)->lockForUpdate()->firstOrFail();
+
+        if ($course->status !== CourseStatus::Published) {
+            throw ApiException::courseStatusConflict($course->status);
+        }
+
+        $course->enrollments()->forceCreate(['user_id' => $values['user_id'], 'enrolled_at' => now()]);
+    }),
 };
 
 echo 'ready '.DB::selectOne('select connection_id() as id')->id.PHP_EOL;

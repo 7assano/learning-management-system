@@ -6,14 +6,17 @@ use App\Enums\CourseStatus;
 use App\Models\Category;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Lesson;
+use App\Models\Section;
 use App\Models\User;
 use App\Services\CategoryService;
 use App\Services\CourseService;
+use App\Services\CourseStatusService;
 use Tests\Support\CourseConcurrencyTestCase;
 
 /**
- * Publishing and enrolling have no services yet. Their stand-ins lock the course
- * first, as the design requires.
+ * Enrolling has no service yet. Its stand-in locks the course first, as the
+ * design requires.
  */
 class CourseConcurrencyTest extends CourseConcurrencyTestCase
 {
@@ -135,13 +138,10 @@ class CourseConcurrencyTest extends CourseConcurrencyTestCase
 
     public function test_the_slug_cannot_change_when_the_course_was_published_first(): void
     {
-        $course = Course::factory()->create(['slug' => 'old']);
+        $course = $this->draftWithLesson();
 
         $answer = $this->race(
-            fn () => $this->lock($course)->forceFill([
-                'status' => CourseStatus::Published,
-                'published_at' => now(),
-            ])->save(),
+            fn () => app(CourseStatusService::class)->publish($course->instructor, $course),
             'update', ['id' => $course->id, 'slug' => 'new', 'title' => 'New'],
         );
 
@@ -152,11 +152,11 @@ class CourseConcurrencyTest extends CourseConcurrencyTestCase
 
     public function test_publishing_waits_for_a_slug_change_that_came_first(): void
     {
-        $course = Course::factory()->create(['slug' => 'old']);
+        $course = $this->draftWithLesson();
 
         $answer = $this->race(
             fn () => app(CourseService::class)->update($course, ['slug' => 'new']),
-            'publish', ['id' => $course->id],
+            'publish', ['id' => $course->id, 'actor_id' => $course->instructor_id],
         );
 
         $this->assertSame('done', $answer);
@@ -164,8 +164,11 @@ class CourseConcurrencyTest extends CourseConcurrencyTestCase
         $this->assertSame(CourseStatus::Published, $course->fresh()->status);
     }
 
-    private function lock(Course $course): Course
+    private function draftWithLesson(): Course
     {
-        return Course::whereKey($course->id)->lockForUpdate()->sole();
+        $course = Course::factory()->create(['slug' => 'old']);
+        Lesson::factory()->for(Section::factory()->for($course))->create();
+
+        return $course;
     }
 }

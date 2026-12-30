@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Enums\CourseStatus;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -44,6 +45,11 @@ class ApiException extends HttpException
 
     public static function courseNeedsLesson(): self
     {
-        return new self(409, 'course_needs_lesson', 'A published or archived course must keep at least one lesson.');
+        return new self(409, 'course_needs_lesson', 'A published or archived course must have at least one lesson.');
+    }
+
+    public static function courseStatusConflict(CourseStatus $current): self
+    {
+        return new self(409, 'course_status_conflict', "This is not possible while the course is {$current->value}.");
     }
 }
