@@ -15,6 +15,7 @@ A scalable Learning Management System built with Laravel and React.
 - React
 - TypeScript
 - Vite
+- Tailwind CSS
 
 ### Database
 
@@ -35,6 +36,7 @@ A scalable Learning Management System built with Laravel and React.
 ### Testing
 
 - PHPUnit / Pest
+- Vitest and Testing Library
 
 ## Project Structure
 
@@ -114,6 +116,32 @@ docker compose exec php php artisan test
 ```
 
 This uses an in-memory SQLite database and skips the tests that need real row locks. GitHub Actions runs every test on MariaDB 11.4 for each pull request.
+
+### Run the Frontend
+
+The frontend runs on your computer, not in Docker. It needs Node.js 22.22.2 or later in the 22 series; `frontend/.nvmrc` has the version that GitHub Actions uses. Start the containers first, then:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open <http://localhost:5173>. Use this exact address: login does not work from `127.0.0.1:5173` or another port, so the server stops with an error if port 5173 is in use.
+
+The development server passes `/api` and `/sanctum` to Laravel at `http://localhost:8080`. To use another Laravel server, set the `API_PROXY_TARGET` environment variable before `npm run dev`.
+
+GitHub Actions runs these checks for each pull request:
+
+```bash
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
+npm run build
+```
+
+`npm run format` fixes the formatting.
 
 ### Stop the Containers
 
