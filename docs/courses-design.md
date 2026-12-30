@@ -148,8 +148,25 @@ When two requests conflict, the one that finishes first wins:
 
 - A user with several roles has the permissions of all of them. A student who is also an instructor can enroll in other instructors' courses.
 - An instructor who loses the role stays the owner of their courses but can no longer change them.
+- A student who loses the role keeps their enrollments but cannot use them until the role is back.
 - Only admins restore courses, because the data does not say who archived them.
 - Admins can restore a course whose instructor lost the role. The instructor stays its owner and still cannot change it.
+
+### Reading a Lesson
+
+Checked on every request:
+
+| User | Draft | Published | Archived |
+|---|:---:|:---:|:---:|
+| Anyone, preview lesson | 404 | ✓ | 404 |
+| Guest, other lessons | 404 | 401 | 404 |
+| Signed in without an active enrollment, other lessons | 404 | 403 | 404 |
+| Student with an active enrollment, any lesson | 404 | ✓ | ✓ |
+| Instructor of the course, or an admin, any lesson | ✓ | ✓ | ✓ |
+
+- The 403 response has the code `enrollment_required`.
+- A cancelled enrollment counts as no enrollment.
+- Lesson titles of a published course are public, so refusing one of its lessons does not hide that it exists. Lessons of other courses look missing.
 
 ## API
 
@@ -160,9 +177,13 @@ All paths start with `/api/v1`.
 | Endpoint | Purpose |
 |---|---|
 | `GET /categories` | List categories |
-| `GET /courses` | List published courses, with search, filters and pages |
-| `GET /courses/{slug}` | Course details with section and lesson titles, without lesson content |
+| `GET /courses` | List published courses, newest first, with pages. `search` looks in titles and `category` takes a category slug |
+| `GET /courses/{slug}` | Details of a published course with section and lesson titles, without lesson content. Other courses return 404 to everyone |
 | `GET /lessons/{lesson}` | Lesson content. Open to everyone for preview lessons of published courses, otherwise needs access |
+
+Public responses show only the name of the instructor. The list leaves out descriptions, because they can be long.
+
+These endpoints have no request limit yet. Add one together with trusted proxies when preparing the deployment: until then, all visitors behind a proxy could share one address and one limit.
 
 ### Student
 

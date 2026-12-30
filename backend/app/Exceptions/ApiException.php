@@ -48,6 +48,11 @@ class ApiException extends HttpException
         return new self(409, 'course_needs_lesson', 'A published or archived course must have at least one lesson.');
     }
 
+    public static function enrollmentRequired(): self
+    {
+        return new self(403, 'enrollment_required', 'Enroll in the course to view this lesson.');
+    }
+
     public static function courseStatusConflict(CourseStatus $current): self
     {
         return new self(409, 'course_status_conflict', "This is not possible while the course is {$current->value}.");

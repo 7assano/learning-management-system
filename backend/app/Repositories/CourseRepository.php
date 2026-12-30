@@ -28,6 +28,36 @@ class CourseRepository
     }
 
     /**
+     * Published courses for everyone, without their descriptions, which can be long.
+     *
+     * @return LengthAwarePaginator<int, Course>
+     */
+    public function paginatePublished(?string $search, ?string $categorySlug, int $perPage): LengthAwarePaginator
+    {
+        return Course::query()
+            ->select(['id', 'title', 'slug', 'category_id', 'instructor_id', 'published_at'])
+            ->with(['category', 'instructor:id,name'])
+            ->where('status', CourseStatus::Published)
+            ->when($categorySlug !== null, fn (Builder $query) => $query
+                ->whereRelation('category', 'slug', $categorySlug))
+            ->when($search !== null, fn (Builder $query) => $this->whereTitleContains($query, $search))
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Drafts and archived courses are reported as missing.
+     */
+    public function findPublishedOrFail(string $slug): Course
+    {
+        return Course::with(['category', 'instructor:id,name'])
+            ->where('status', CourseStatus::Published)
+            ->where('slug', $slug)
+            ->firstOrFail();
+    }
+
+    /**
      * Courses of every instructor, in any status.
      *
      * @return LengthAwarePaginator<int, Course>
@@ -37,8 +67,7 @@ class CourseRepository
         return Course::query()
             ->with(['category', 'instructor'])
             ->when($status !== null, fn (Builder $query) => $query->where('status', $status))
-            ->when($search !== null, fn (Builder $query) => $query
-                ->whereRaw("title like ? escape '!'", [LikePattern::contains($search)]))
+            ->when($search !== null, fn (Builder $query) => $this->whereTitleContains($query, $search))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($perPage);
@@ -112,5 +141,14 @@ class CourseRepository
         }
 
         return Course::whereKey($id)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * @param  Builder<Course>  $query
+     * @return Builder<Course>
+     */
+    private function whereTitleContains(Builder $query, string $text): Builder
+    {
+        return $query->whereRaw("title like ? escape '!'", [LikePattern::contains($text)]);
     }
 }

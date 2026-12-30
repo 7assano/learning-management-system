@@ -23,6 +23,11 @@ class LessonRepository
         return Lesson::with('section')->findOrFail($id);
     }
 
+    public function findWithCourseOrFail(string $id): Lesson
+    {
+        return Lesson::with('section.course')->findOrFail($id);
+    }
+
     public function save(Lesson $lesson): void
     {
         $lesson->save();

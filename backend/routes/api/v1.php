@@ -3,7 +3,9 @@
 use App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\CourseController;
 use App\Http\Controllers\Api\V1\Instructor;
+use App\Http\Controllers\Api\V1\LessonController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserRoleController;
 use App\Http\Middleware\EnsureGuestSession;
@@ -21,7 +23,11 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
     Route::get('me', 'me')->middleware('auth:sanctum')->name('me');
 });
 
+// Open to everyone. LessonPolicy decides who can read a lesson.
 Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+Route::get('courses', [CourseController::class, 'index'])->name('courses.index');
+Route::get('courses/{slug}', [CourseController::class, 'show'])->name('courses.show');
+Route::get('lessons/{lesson}', [LessonController::class, 'show'])->whereNumber('lesson')->name('lessons.show');
 
 // Instructors only, each with their own courses.
 Route::prefix('instructor')->name('instructor.')->middleware('auth:sanctum')->group(function (): void {
