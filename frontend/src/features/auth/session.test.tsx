@@ -408,3 +408,21 @@ describe('a failed check in the background', () => {
     old.resolve();
   });
 });
+
+test('a refused question about the user is not asked again and again', async () => {
+  renderApp('/', { user: sara });
+  await logoutButton();
+  const refuse = vi.fn(() =>
+    HttpResponse.json({ code: 'forbidden' }, { status: 403 }),
+  );
+  server.use(http.get(ME, refuse));
+
+  returnToTab();
+  await waitFor(() => {
+    expect(refuse).toHaveBeenCalled();
+  });
+  await settle();
+
+  expect(refuse).toHaveBeenCalledTimes(1);
+  expect(await logoutButton()).toBeVisible();
+});

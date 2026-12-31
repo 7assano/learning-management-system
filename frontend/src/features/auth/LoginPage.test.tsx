@@ -141,7 +141,9 @@ test('names the account when somebody is already logged in', async () => {
 
   await send('omar@example.com');
 
-  expect(await screen.findByText('الواجهة قيد الإنشاء.')).toBeVisible();
+  expect(
+    await screen.findByText('تصفّح الدورات وسجّل فيما يناسبك.'),
+  ).toBeVisible();
   expect(screen.getByRole('alert')).toHaveTextContent(
     'الحساب المفتوح: sara@example.com',
   );

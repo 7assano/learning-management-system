@@ -4,18 +4,26 @@ import { isTransient } from '@/api/ApiError';
 import {
   dropDataWhenUserChanges,
   handleSessionError,
+  isSession,
 } from '@/features/auth/session';
 
 const MAX_RETRIES = 2;
 
 export function createQueryClient(): QueryClient {
-  const onError = (error: unknown) => {
-    handleSessionError(client, error);
-  };
-
   const client = new QueryClient({
-    queryCache: new QueryCache({ onError }),
-    mutationCache: new MutationCache({ onError }),
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        // Asking again about the user after a refusal would never end.
+        if (!isSession(query)) {
+          handleSessionError(client, error);
+        }
+      },
+    }),
+    mutationCache: new MutationCache({
+      onError: (error) => {
+        handleSessionError(client, error);
+      },
+    }),
     defaultOptions: {
       queries: {
         // By default, requests made offline wait for the connection: pages

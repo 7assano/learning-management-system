@@ -4,6 +4,7 @@ import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 
 import { CONTENT_ID, focusContent } from '@/components/focusContent';
 import { FormAlert } from '@/components/FormAlert';
+import { TextLink } from '@/components/TextLink';
 import { AccountMenu } from '@/features/auth/AccountMenu';
 import type { NoticeState } from '@/features/auth/authNavigation';
 import { useSession } from '@/features/auth/session';
@@ -22,9 +23,12 @@ export function AppLayout() {
       </a>
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex min-h-18 max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4">
-          <Link to="/" className="me-auto text-lg font-bold">
+          <Link to="/" className="text-lg font-bold">
             {t('app.name')}
           </Link>
+          <TextLink to="/courses" className="me-auto">
+            {t('catalog.title')}
+          </TextLink>
           <AccountMenu />
         </div>
       </header>

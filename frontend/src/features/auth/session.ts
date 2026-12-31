@@ -5,11 +5,8 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 
-import {
-  fetchUser,
-  isUnauthenticated,
-  type User,
-} from '@/features/auth/authApi';
+import { ApiError } from '@/api/ApiError';
+import { fetchUser, type User } from '@/features/auth/authApi';
 
 const SESSION_KEY = ['me'] as const;
 
@@ -27,6 +24,11 @@ const sessionQuery = queryOptions({
  */
 export function useSession() {
   return useQuery(sessionQuery);
+}
+
+/** For answers that arrive late, when somebody else may be logged in. */
+export function isLoggedInAs(client: QueryClient, userId: number): boolean {
+  return client.getQueryData(sessionQuery.queryKey)?.id === userId;
 }
 
 /**
@@ -51,10 +53,15 @@ export async function recheckSession(client: QueryClient): Promise<void> {
 
 /**
  * For errors of any request. The server decides whether the session is over,
- * because the error can belong to a request from before a new login.
+ * because the error can belong to a request from before a new login. A refused
+ * request can also mean that the user has lost a role.
  */
 export function handleSessionError(client: QueryClient, error: unknown): void {
-  if (isUnauthenticated(error) && client.getQueryData(sessionQuery.queryKey)) {
+  const isAboutUser =
+    error instanceof ApiError &&
+    ['unauthenticated', 'forbidden'].includes(error.code);
+
+  if (isAboutUser && client.getQueryData(sessionQuery.queryKey)) {
     void recheckSession(client);
   }
 }
@@ -98,6 +105,7 @@ function dropOtherData(client: QueryClient): void {
   void client.resetQueries({ predicate: (query) => !isSession(query) });
 }
 
-function isSession({ queryHash }: { queryHash: string }): boolean {
+/** The question of who is logged in, among all other queries. */
+export function isSession({ queryHash }: { queryHash: string }): boolean {
   return queryHash === hashKey(SESSION_KEY);
 }

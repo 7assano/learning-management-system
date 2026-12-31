@@ -101,7 +101,7 @@ test('keeps the header and the focus, and hides the details, when a page fails',
   await userEvent.click(
     screen.getByRole('link', { name: 'منصة إدارة التعلم' }),
   );
-  expect(screen.getByText('الواجهة قيد الإنشاء.')).toBeVisible();
+  expect(screen.getByText('تصفّح الدورات وسجّل فيما يناسبك.')).toBeVisible();
 });
 
 test('shows the same page when the layout itself fails', () => {

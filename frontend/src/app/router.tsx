@@ -7,6 +7,8 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { RequireGuest } from '@/features/auth/RequireGuest';
+import { CatalogPage } from '@/features/courses/CatalogPage';
+import { CoursePage } from '@/features/courses/CoursePage';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
@@ -24,6 +26,8 @@ export const routes: RouteObject[] = [
         ErrorBoundary: CrashPage,
         children: [
           { index: true, Component: HomePage },
+          { path: 'courses', Component: CatalogPage },
+          { path: 'courses/:slug', Component: CoursePage },
           {
             Component: RequireGuest,
             children: [

@@ -67,7 +67,9 @@ test.each(['/login', '/register'])(
   async (path) => {
     const { router } = renderApp(path, { user: sara });
 
-    expect(await screen.findByText('الواجهة قيد الإنشاء.')).toBeVisible();
+    expect(
+      await screen.findByText('تصفّح الدورات وسجّل فيما يناسبك.'),
+    ).toBeVisible();
     expect(router.state.location.pathname).toBe('/');
   },
 );
@@ -83,7 +85,11 @@ test('shows no account links and no page before the session is known', async () 
   });
 
   expect(screen.getByRole('main')).toHaveTextContent('جارٍ التحميل…');
-  expect(header().getAllByRole('link')).toHaveLength(1);
+  expect(
+    header()
+      .getAllByRole('link')
+      .map((link) => link.textContent),
+  ).toEqual(['منصة إدارة التعلم', 'الدورات']);
   answer.resolve();
 
   expect(
@@ -119,7 +125,9 @@ test.each([
 
     await userEvent.click(await logoutButton());
 
-    expect(await screen.findByText('الواجهة قيد الإنشاء.')).toBeVisible();
+    expect(
+      await screen.findByText('تصفّح الدورات وسجّل فيما يناسبك.'),
+    ).toBeVisible();
     expect(
       await screen.findByRole('link', { name: 'تسجيل الدخول' }),
     ).toBeVisible();
@@ -138,7 +146,9 @@ test('a logout without an answer counts when the session is over', async () => {
 
   await userEvent.click(await logoutButton());
 
-  expect(await screen.findByText('الواجهة قيد الإنشاء.')).toBeVisible();
+  expect(
+    await screen.findByText('تصفّح الدورات وسجّل فيما يناسبك.'),
+  ).toBeVisible();
 });
 
 test('a failed logout says so and keeps the user', async () => {
@@ -157,7 +167,9 @@ test('a failed logout says so and keeps the user', async () => {
   server.use(http.post(LOGOUT, () => new HttpResponse(null, { status: 204 })));
   await userEvent.click(await logoutButton());
 
-  expect(await screen.findByText('الواجهة قيد الإنشاء.')).toBeVisible();
+  expect(
+    await screen.findByText('تصفّح الدورات وسجّل فيما يناسبك.'),
+  ).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 

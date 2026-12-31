@@ -158,7 +158,7 @@ frontend/src/
 
 A page gets server data through a TanStack Query hook, which calls the client in `src/api`. ESLint does not allow `fetch` anywhere else.
 
-Imports go one way: `app` uses `features` and `pages`, and those use `components`, `locales` and `api`. The only thing that one feature takes from another is the session in `features/auth/session.ts`. It is the one place that knows who is logged in, and it drops the data of the previous user when that changes.
+Imports go one way: `app` uses `features` and `pages`, and those use `components`, `locales` and `api`. Other features take only two things from `features/auth`. One is the session in `session.ts`, the one place that knows who is logged in. It drops the data of the previous user when that changes. The other is `returnHere` in `authNavigation.ts`, for links that bring users back after they log in.
 
 Texts live in `src/locales/ar.json`. Every error code of the API needs a text there, under `errors`.
 
