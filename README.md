@@ -15,6 +15,7 @@ A scalable Learning Management System built with Laravel and React.
 - React
 - TypeScript
 - Vite
+- Tailwind CSS
 
 ### Database
 
@@ -35,6 +36,7 @@ A scalable Learning Management System built with Laravel and React.
 ### Testing
 
 - PHPUnit / Pest
+- Vitest and Testing Library
 
 ## Project Structure
 
@@ -114,6 +116,57 @@ docker compose exec php php artisan test
 ```
 
 This uses an in-memory SQLite database and skips the tests that need real row locks. GitHub Actions runs every test on MariaDB 11.4 for each pull request.
+
+### Run the Frontend
+
+The frontend runs on your computer, not in Docker. It needs Node.js 22.22.2 or later in the 22 series; `frontend/.nvmrc` has the version that GitHub Actions uses. Start the containers first, then:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open <http://localhost:5173>. Use this exact address: login does not work from `127.0.0.1:5173` or another port, so the server stops with an error if port 5173 is in use.
+
+The development server passes `/api` and `/sanctum` to Laravel at `http://localhost:8080`. To use another Laravel server, set the `API_PROXY_TARGET` environment variable before `npm run dev`.
+
+GitHub Actions runs these checks for each pull request:
+
+```bash
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
+npm run build
+```
+
+`npm run format` fixes the formatting.
+
+### Frontend Structure
+
+```text
+frontend/src/
+├── api/          requests, CSRF and errors
+├── app/          routes, layout and query settings
+├── components/   shared by several pages
+├── features/     one folder per part of the application, such as auth
+├── locales/      texts and error messages
+├── pages/        pages that belong to no feature
+└── test/         test setup and the mock server
+```
+
+A page gets server data through a TanStack Query hook, which calls the client in `src/api`. ESLint does not allow `fetch` anywhere else.
+
+Imports go one way: `app` uses `features` and `pages`, and those use `components`, `locales` and `api`. Other features take only two things from `features/auth`. One is the session in `session.ts`, the one place that knows who is logged in. It drops the data of the previous user when that changes. The other is `returnHere` in `authNavigation.ts`, for links that bring users back after they log in.
+
+All tabs of a browser share one session, so an old tab can still show a user after somebody else has logged in. That is why `src/api` sends the shown user with every request, as `X-User-Id`: the ID, or `guest`. When the session belongs to another user, the API answers 409 `user_changed` and does nothing. `EnsureSameUser` checks this on every API route except login, registration and `GET /auth/me`. The header never says who the user is or what they may do: only the session does. Other clients can leave it out. When a request is for one certain user, such as a change or a query with the user in its key, pass that user's ID as `userId`.
+
+Lesson text is Markdown that instructors wrote, so never trust it. Show it only with `components/Markdown`, and check addresses from users with `components/safeUrl`.
+
+Texts live in `src/locales/ar.json`. Every error code of the API needs a text there, under `errors`.
+
+For right-to-left and left-to-right languages to share one layout, use Tailwind's logical classes, such as `ms-4` and `text-start`, instead of `ml-4` and `text-left`.
 
 ### Stop the Containers
 
