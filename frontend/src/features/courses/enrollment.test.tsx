@@ -10,6 +10,7 @@ import {
   archived,
   cancelled,
   data,
+  details,
   enrolled,
   failure,
   php,
@@ -63,7 +64,7 @@ beforeEach(() => {
   reads = 0;
   server.use(
     http.get(PHP, () => data(php)),
-    http.get(PHP_ENROLLED, () => data({ course: php })),
+    http.get(PHP_ENROLLED, () => data(details())),
     http.get(PHP_ENROLLMENT, () => {
       reads++;
 
@@ -455,7 +456,9 @@ describe('when the user is not the same any more', () => {
     expect(
       await screen.findByRole('link', { name: 'سجّل الدخول للتسجيل في الدورة' }),
     ).toBeVisible();
-    expect(panel()).toHaveFocus();
+    // The page may load again for a guest, and then the focus moves to it.
+    await settle();
+    expect(document.body).not.toHaveFocus();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

@@ -3,15 +3,20 @@ import type { CourseFilters } from '@/features/courses/coursesApi';
 /** The API refuses higher page numbers. */
 const MAX_PAGE = 100_000;
 
-/** Reads the filters from the address. A page that cannot exist counts as 1. */
-export function readFilters(params: URLSearchParams): CourseFilters {
+/** A page that cannot exist counts as 1. */
+export function readPage(params: URLSearchParams): number {
   const page = params.get('page') ?? '';
   const isPage = /^[1-9]\d*$/.test(page) && Number(page) <= MAX_PAGE;
 
+  return isPage ? Number(page) : 1;
+}
+
+/** Reads the filters from the address. */
+export function readFilters(params: URLSearchParams): CourseFilters {
   return {
     search: (params.get('search') ?? '').trim(),
     category: (params.get('category') ?? '').trim(),
-    page: isPage ? Number(page) : 1,
+    page: readPage(params),
   };
 }
 

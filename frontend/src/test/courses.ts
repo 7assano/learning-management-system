@@ -4,6 +4,7 @@ import type { Paginated } from '@/api/types';
 import type {
   Course,
   CourseSummary,
+  EnrolledCourse,
   Enrollment,
 } from '@/features/courses/coursesApi';
 
@@ -63,6 +64,40 @@ export const enrolled: Enrollment = {
   course: { id: 7, title: 'أساسيات PHP', slug: 'php', status: 'published' },
 };
 export const cancelled: Enrollment = { ...enrolled, status: 'cancelled' };
+
+/** The course with the dates on which the student completed its lessons. */
+export function details(
+  completed: number[] = [1],
+  enrollment = enrolled,
+  course = php,
+): EnrolledCourse {
+  const total = course.sections.flatMap(({ lessons }) => lessons).length;
+
+  return {
+    ...enrollment,
+    progress: progressOf(completed.length, total),
+    course: {
+      ...enrollment.course,
+      sections: course.sections.map((section) => ({
+        ...section,
+        lessons: section.lessons.map((lesson) => ({
+          ...lesson,
+          completed_at: completed.includes(lesson.id)
+            ? '2026-04-02T08:00:00.000000Z'
+            : null,
+        })),
+      })),
+    },
+  };
+}
+
+export function progressOf(completed: number, total: number) {
+  return {
+    completed_lessons: completed,
+    total_lessons: total,
+    percentage: total === 0 ? 0 : Math.floor((completed * 100) / total),
+  };
+}
 
 export function archived(enrollment: Enrollment): Enrollment {
   return {

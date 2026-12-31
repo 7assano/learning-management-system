@@ -10,6 +10,7 @@ import {
   archived,
   cancelled,
   data,
+  details,
   enrolled,
   failure,
   php,
@@ -61,6 +62,7 @@ beforeEach(() => {
   server.use(
     http.get(PHP, () => data(php)),
     http.get(PHP_ENROLLMENT, () => data(enrolled)),
+    http.get(PHP_ENROLLED, () => data(details())),
     http.get<{ id: string }>('/api/v1/lessons/:id', ({ params }) => {
       asked.push(params.id);
 
@@ -343,9 +345,10 @@ test('hides the lesson when the session is over', async () => {
 
   returnToTab();
 
-  expect(
-    await screen.findByText('سجّل الدخول لمشاهدة هذا الدرس.'),
-  ).toBeVisible();
+  // The page can load again in between.
+  await waitFor(() => {
+    expect(screen.getByText('سجّل الدخول لمشاهدة هذا الدرس.')).toBeVisible();
+  });
   expect(screen.queryByText('الدرس')).toBeNull();
 });
 
@@ -361,9 +364,10 @@ test('a refused lesson shows everywhere that the session is over', async () => {
 
   await act(() => router.navigate(URL_2));
 
-  expect(
-    await screen.findByText('سجّل الدخول لمشاهدة هذا الدرس.'),
-  ).toBeVisible();
+  // The page can load again in between.
+  await waitFor(() => {
+    expect(screen.getByText('سجّل الدخول لمشاهدة هذا الدرس.')).toBeVisible();
+  });
   await waitFor(() => {
     expect(screen.queryByRole('button', { name: 'تسجيل الخروج' })).toBeNull();
   });
@@ -410,7 +414,7 @@ test('the student of an archived course still reads it', async () => {
   server.use(
     http.get(PHP, missing),
     http.get(PHP_ENROLLMENT, () => data(archived(enrolled))),
-    http.get(PHP_ENROLLED, () => data({ course: php })),
+    http.get(PHP_ENROLLED, () => data(details())),
   );
   renderApp(URL_2, { user: sara });
 
@@ -422,7 +426,7 @@ test('an archived course has no lesson of another course either', async () => {
   server.use(
     http.get(PHP, missing),
     http.get(PHP_ENROLLMENT, () => data(archived(enrolled))),
-    http.get(PHP_ENROLLED, () => data({ course: php })),
+    http.get(PHP_ENROLLED, () => data(details())),
   );
   renderApp('/courses/php/lessons/99', { user: sara });
 
@@ -452,7 +456,7 @@ test.each([PHP_ENROLLMENT, PHP_ENROLLED])(
     server.use(
       http.get(PHP, missing),
       http.get(PHP_ENROLLMENT, () => data(archived(enrolled))),
-      http.get(PHP_ENROLLED, () => data({ course: php })),
+      http.get(PHP_ENROLLED, () => data(details())),
     );
     let isDown = true;
     server.use(

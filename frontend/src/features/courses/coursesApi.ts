@@ -56,6 +56,29 @@ export interface Enrollment {
   };
 }
 
+/** An active enrollment with the outline of its course. */
+export interface EnrolledCourse extends Enrollment {
+  course: Enrollment['course'] & {
+    sections: (Omit<Section, 'lessons'> & {
+      lessons: (LessonSummary & {
+        /** Undefined after a change whose answer was lost. */
+        completed_at?: string | null;
+      })[];
+    })[];
+  };
+}
+
+/** The answer to a completed lesson, or to one that is not completed now. */
+export interface LessonCompletion {
+  lesson: { id: number; completed_at: string | null };
+  enrollment: Pick<Enrollment, 'id' | 'completed_at' | 'progress'>;
+}
+
+export interface MyCoursesFilters {
+  status: Enrollment['status'];
+  page: number;
+}
+
 export interface Lesson extends LessonSummary {
   /** Markdown written by the instructor. Show it with <Markdown> only. */
   content: string | null;
@@ -137,18 +160,44 @@ export function fetchEnrollment(
   }, 'unavailable' as const);
 }
 
-/** The outline of a course for its active student, also when it is archived. */
+export function fetchMyCourses(
+  filters: MyCoursesFilters,
+  signal?: AbortSignal,
+): Promise<Paginated<Enrollment>> {
+  return api.get<Paginated<Enrollment>>('/me/enrollments', {
+    query: { ...filters },
+    signal,
+  });
+}
+
+/** Repeating it changes nothing. */
+export async function saveCompletion(
+  lessonId: number,
+  isCompleted: boolean,
+): Promise<LessonCompletion> {
+  const path = `/lessons/${String(lessonId)}/completion` as const;
+  const { data } = await (isCompleted
+    ? api.put<Resource<LessonCompletion>>(path)
+    : api.delete<Resource<LessonCompletion>>(path));
+
+  return data;
+}
+
+/**
+ * The outline of a course for its active student, also when it is archived.
+ * It tells which lessons are completed.
+ */
 export function fetchEnrolledCourse(
   enrollmentId: number,
   signal?: AbortSignal,
-): Promise<Pick<Course, 'sections'> | null> {
+): Promise<EnrolledCourse | null> {
   return unlessMissing(async () => {
-    const { data } = await api.get<Resource<{ course: Course }>>(
+    const { data } = await api.get<Resource<EnrolledCourse>>(
       `/me/enrollments/${String(enrollmentId)}`,
       { signal },
     );
 
-    return data.course;
+    return data;
   }, null);
 }
 

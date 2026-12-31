@@ -9,9 +9,11 @@ import { PageTitle } from '@/components/PageTitle';
 import { TextLink } from '@/components/TextLink';
 import { returnHere } from '@/features/auth/authNavigation';
 import { useSession } from '@/features/auth/session';
+import { isCourseComplete } from '@/features/courses/completions';
 import { CourseOutline } from '@/features/courses/CourseOutline';
 import { lessonQuery } from '@/features/courses/courseQueries';
 import type { Lesson, LessonRefusal } from '@/features/courses/coursesApi';
+import { LessonCompletion } from '@/features/courses/LessonCompletion';
 import { LessonNavigation } from '@/features/courses/LessonNavigation';
 import { LessonVideo } from '@/features/courses/LessonVideo';
 import { UnavailablePage } from '@/features/courses/UnavailablePage';
@@ -39,8 +41,16 @@ export function LessonPage() {
 function LessonOfCourse({ slug, id }: { slug: string; id: number }) {
   const { t } = useTranslation();
   const session = useSession();
-  const { title, isUnavailable, sections, failed, isFetching } =
-    useCourse(slug);
+  const {
+    title,
+    isUnavailable,
+    sections,
+    failed,
+    isFetching,
+    active,
+    enrolledCourse,
+    completions,
+  } = useCourse(slug);
 
   const section = sections?.find(({ lessons }) =>
     lessons.some((lesson) => lesson.id === id),
@@ -114,9 +124,36 @@ function LessonOfCourse({ slug, id }: { slug: string; id: number }) {
         ) : (
           <LoadingState />
         )}
-        <LessonNavigation slug={slug} sections={sections} currentId={id} />
+        {lesson.data?.lesson && active && session.data && (
+          <LessonCompletion
+            key={session.data.id}
+            userId={session.data.id}
+            slug={slug}
+            enrollmentId={active.id}
+            lessonId={id}
+            completedAt={completions?.get(id)}
+            isCourseComplete={
+              completions !== undefined &&
+              isCourseComplete(sections, completions)
+            }
+            isFetching={enrolledCourse.isFetching}
+            error={enrolledCourse.error}
+            onRetry={() => void enrolledCourse.refetch()}
+          />
+        )}
+        <LessonNavigation
+          slug={slug}
+          sections={sections}
+          currentId={id}
+          isCompleted={Boolean(completions?.get(id))}
+        />
       </article>
-      <CourseOutline slug={slug} sections={sections} currentId={id} />
+      <CourseOutline
+        slug={slug}
+        sections={sections}
+        currentId={id}
+        completions={completions}
+      />
     </div>
   );
 }

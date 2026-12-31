@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { TextLink } from '@/components/TextLink';
+import type { Completions } from '@/features/courses/completions';
 import type { LessonSummary, Section } from '@/features/courses/coursesApi';
 import { formatDuration } from '@/features/courses/format';
 import { lessonPath } from '@/features/courses/lessonPath';
@@ -10,6 +11,8 @@ interface CourseOutlineProps {
   sections: Section[];
   /** The lesson on this page. */
   currentId?: number;
+  /** For enrolled students only. */
+  completions?: Completions;
 }
 
 /** Every lesson is a link: only the server knows who can read it. */
@@ -17,6 +20,7 @@ export function CourseOutline({
   slug,
   sections,
   currentId,
+  completions,
 }: CourseOutlineProps) {
   const { t } = useTranslation();
 
@@ -44,6 +48,7 @@ export function CourseOutline({
                   slug={slug}
                   lesson={lesson}
                   isCurrent={lesson.id === currentId}
+                  isCompleted={Boolean(completions?.get(lesson.id))}
                 />
               ))}
             </ol>
@@ -58,9 +63,10 @@ interface LessonProps {
   slug: string;
   lesson: LessonSummary;
   isCurrent: boolean;
+  isCompleted: boolean;
 }
 
-function Lesson({ slug, lesson, isCurrent }: LessonProps) {
+function Lesson({ slug, lesson, isCurrent, isCompleted }: LessonProps) {
   const { t } = useTranslation();
 
   return (
@@ -79,6 +85,11 @@ function Lesson({ slug, lesson, isCurrent }: LessonProps) {
           <span>
             {t('course.duration')}{' '}
             <bdi>{formatDuration(lesson.duration_seconds)}</bdi>
+          </span>
+        )}
+        {isCompleted && (
+          <span className="font-medium text-green-800">
+            <span aria-hidden="true">✓</span> {t('completion.mark')}
           </span>
         )}
         {lesson.is_preview && (

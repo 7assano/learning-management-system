@@ -10,6 +10,7 @@ import { RequireGuest } from '@/features/auth/RequireGuest';
 import { CatalogPage } from '@/features/courses/CatalogPage';
 import { CoursePage } from '@/features/courses/CoursePage';
 import { LazyLessonPage } from '@/features/courses/LazyLessonPage';
+import { MyCoursesPage } from '@/features/courses/MyCoursesPage';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
@@ -39,7 +40,10 @@ export const routes: RouteObject[] = [
           },
           {
             Component: RequireAuth,
-            children: [{ path: 'account', Component: AccountPage }],
+            children: [
+              { path: 'account', Component: AccountPage },
+              { path: 'my-courses', Component: MyCoursesPage },
+            ],
           },
           { path: '*', Component: NotFoundPage },
         ],

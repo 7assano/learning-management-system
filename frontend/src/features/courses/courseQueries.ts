@@ -9,7 +9,9 @@ import {
   fetchEnrolledCourse,
   fetchEnrollment,
   fetchLesson,
+  fetchMyCourses,
   lessonRefusal,
+  type MyCoursesFilters,
 } from '@/features/courses/coursesApi';
 
 export const categoriesQuery = queryOptions({
@@ -47,6 +49,21 @@ export function enrolledCourseQuery(
   return queryOptions({
     queryKey: ['enrolled-courses', userId, enrollmentId],
     queryFn: ({ signal }) => fetchEnrolledCourse(enrollmentId, signal),
+  });
+}
+
+/** All lists of one user, to forget them when something in them changes. */
+export function myCoursesKey(userId: number) {
+  return ['my-courses', userId];
+}
+
+export function myCoursesQuery(userId: number, filters: MyCoursesFilters) {
+  return queryOptions({
+    queryKey: [...myCoursesKey(userId), filters],
+    queryFn: ({ signal }) => fetchMyCourses(filters, signal),
+    // Never the list of another user, who was logged in before.
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === userId ? previous : undefined,
   });
 }
 

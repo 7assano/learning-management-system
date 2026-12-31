@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/ErrorState';
 import { FormAlert } from '@/components/FormAlert';
 import { LoadingState } from '@/components/LoadingState';
 import { TextLink } from '@/components/TextLink';
+import { useFocusFallback } from '@/components/useFocusFallback';
 import { returnHere } from '@/features/auth/authNavigation';
 import { useSession } from '@/features/auth/session';
 import type { useEnrollment } from '@/features/courses/useEnrollment';
@@ -23,6 +24,7 @@ export function EnrollmentPanel({ enrollment }: EnrollmentPanelProps) {
   const session = useSession();
   const location = useLocation();
   const section = useRef<HTMLElement>(null);
+  useFocusFallback(section);
 
   // The buttons here disappear when they are used, and the focus with them.
   const focusSection = () => {

@@ -9,6 +9,7 @@ import {
   archived,
   cancelled,
   data,
+  details,
   enrolled,
   failure,
   php,
@@ -39,7 +40,7 @@ function answers(course: () => Response, enrollment?: () => Response) {
 }
 
 beforeEach(() => {
-  server.use(http.get(PHP_ENROLLED, () => data({ course: php })));
+  server.use(http.get(PHP_ENROLLED, () => data(details())));
 });
 
 afterEach(() => {
@@ -185,7 +186,7 @@ test('an archived course shows its outline to its student', async () => {
   answers(missing, () => data(archived(enrolled)));
   server.use(
     http.get(PHP_ENROLLED, () =>
-      isDown ? new HttpResponse('?') : data({ course: php }),
+      isDown ? new HttpResponse('?') : data(details()),
     ),
   );
   renderApp('/courses/php', { user: sara });
@@ -202,7 +203,7 @@ test('an archived course shows its outline to its student', async () => {
 });
 
 test('an archived course has no outline for a student who left it', async () => {
-  const asked = vi.fn(() => data({ course: php }));
+  const asked = vi.fn(() => data(details()));
   server.use(http.get(PHP_ENROLLED, asked));
   answers(missing, () => data(archived(cancelled)));
   renderApp('/courses/php', { user: sara });
@@ -342,7 +343,7 @@ test.each([
     read.resolve();
 
     await waitFor(() => {
-      expect(screen.queryByText('المقدمة')).toBeNull();
+      expect(screen.queryByText('المدرس')).toBeNull();
     });
     expect(await heading()).toBeVisible();
     expect(calls).toBe(2);
@@ -400,7 +401,7 @@ test('an enrolled student never reads that the course is unavailable when it is 
 
   // The course answers first. The question stays, and so does the title.
   await waitFor(() => {
-    expect(screen.queryByText('المقدمة')).toBeNull();
+    expect(screen.queryByText('المدرس')).toBeNull();
   });
   expect(await title()).toBeVisible();
   expect(screen.getByText(/هل تريد إلغاء تسجيلك/)).toBeVisible();

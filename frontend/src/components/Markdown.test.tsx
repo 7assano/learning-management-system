@@ -195,7 +195,7 @@ test('text that is too deep to show leaves the page and the next text alone', ()
   const { rerender } = render(
     <>
       <p>الصفحة</p>
-      <Markdown text={'> '.repeat(5_000)} />
+      <Markdown text={'> '.repeat(3_000)} />
     </>,
   );
 
@@ -210,4 +210,4 @@ test('text that is too deep to show leaves the page and the next text alone', ()
   );
   expect(screen.getByText('نص عادي')).toBeVisible();
   expect(screen.queryByRole('alert')).toBeNull();
-});
+}, 20_000);

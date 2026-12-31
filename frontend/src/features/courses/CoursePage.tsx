@@ -7,6 +7,7 @@ import { PageTitle } from '@/components/PageTitle';
 import { TextLink } from '@/components/TextLink';
 import { CourseFacts } from '@/features/courses/CourseFacts';
 import { CourseOutline } from '@/features/courses/CourseOutline';
+import { CourseProgress } from '@/features/courses/CourseProgress';
 import { EnrollmentPanel } from '@/features/courses/EnrollmentPanel';
 import { UnavailablePage } from '@/features/courses/UnavailablePage';
 import { useCourse } from '@/features/courses/useCourse';
@@ -29,6 +30,9 @@ function CourseContent({ slug }: { slug: string }) {
     sections,
     failed,
     isFetching,
+    active,
+    enrolledCourse,
+    completions,
   } = useCourse(slug);
 
   if (course.data === undefined) {
@@ -55,8 +59,7 @@ function CourseContent({ slug }: { slug: string }) {
   }
 
   const details = course.data;
-  const isStudentOfArchived =
-    !details && enrollment.enrollment?.status === 'active';
+  const isStudentOfArchived = !details && active !== undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,6 +73,16 @@ function CourseContent({ slug }: { slug: string }) {
       )}
       {details && <CourseFacts course={details} />}
       <EnrollmentPanel enrollment={enrollment} />
+      {active && sections && (
+        <CourseProgress
+          slug={slug}
+          sections={sections}
+          completions={completions}
+          completedAt={active.completed_at}
+          error={!enrolledCourse.isFetching && enrolledCourse.error}
+          onRetry={() => void enrolledCourse.refetch()}
+        />
+      )}
       {details?.description && (
         <section aria-labelledby="description">
           <h2 id="description" className="mb-2 text-lg font-bold">
@@ -81,7 +94,11 @@ function CourseContent({ slug }: { slug: string }) {
         </section>
       )}
       {sections ? (
-        <CourseOutline slug={slug} sections={sections} />
+        <CourseOutline
+          slug={slug}
+          sections={sections}
+          completions={completions}
+        />
       ) : (
         isStudentOfArchived &&
         (isFetching ? (

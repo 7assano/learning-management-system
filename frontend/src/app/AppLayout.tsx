@@ -11,6 +11,7 @@ import { useSession } from '@/features/auth/session';
 
 export function AppLayout() {
   const { t } = useTranslation();
+  const { data: user } = useSession();
   useFocusOnNavigation();
 
   return (
@@ -26,9 +27,12 @@ export function AppLayout() {
           <Link to="/" className="text-lg font-bold">
             {t('app.name')}
           </Link>
-          <TextLink to="/courses" className="me-auto">
-            {t('catalog.title')}
-          </TextLink>
+          <div className="me-auto flex flex-wrap gap-x-6 gap-y-3">
+            <TextLink to="/courses">{t('catalog.title')}</TextLink>
+            {user?.roles.includes('student') && (
+              <TextLink to="/my-courses">{t('myCourses.title')}</TextLink>
+            )}
+          </div>
           <AccountMenu />
         </div>
       </header>

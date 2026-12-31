@@ -11,6 +11,7 @@ import {
   courseQuery,
   enrollmentQuery,
   lessonsKey,
+  myCoursesKey,
 } from '@/features/courses/courseQueries';
 import {
   cancelEnrollment,
@@ -96,6 +97,7 @@ export function useEnrollment(slug: string) {
     } finally {
       // Being enrolled decides which lessons the student can read.
       client.removeQueries({ queryKey: lessonsKey(user.id) });
+      client.removeQueries({ queryKey: myCoursesKey(user.id) });
 
       // Somebody else can be sending by now.
       setSendingFor((id) => (id === user.id ? undefined : id));
