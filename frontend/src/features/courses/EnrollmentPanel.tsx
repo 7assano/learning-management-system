@@ -52,7 +52,11 @@ export function EnrollmentPanel({ enrollment }: EnrollmentPanelProps) {
     content = <p>{t('enrollment.studentsOnly')}</p>;
   } else {
     content = (
-      <StudentEnrollment enrollment={enrollment} focusSection={focusSection} />
+      <StudentEnrollment
+        key={session.data.id}
+        enrollment={enrollment}
+        focusSection={focusSection}
+      />
     );
   }
 

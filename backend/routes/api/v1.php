@@ -11,18 +11,22 @@ use App\Http\Controllers\Api\V1\LessonController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserRoleController;
 use App\Http\Middleware\EnsureGuestSession;
+use App\Http\Middleware\EnsureSameUser;
 use Illuminate\Support\Facades\Route;
 
 // Version 1 routes: "/api/v1" prefix, "api.v1." names.
 
 Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(function (): void {
-    Route::middleware(EnsureGuestSession::class)->group(function (): void {
+    // These three tell the frontend who is logged in, so they cannot depend on
+    // whom it shows.
+    Route::middleware(EnsureGuestSession::class)->withoutMiddleware(EnsureSameUser::class)->group(function (): void {
         Route::post('register', 'register')->middleware('throttle:register')->name('register');
         Route::post('login', 'login')->middleware('throttle:login')->name('login');
     });
 
     Route::post('logout', 'logout')->middleware('auth:web')->name('logout');
-    Route::get('me', 'me')->middleware('auth:sanctum')->name('me');
+    Route::get('me', 'me')->middleware('auth:sanctum')
+        ->withoutMiddleware(EnsureSameUser::class)->name('me');
 });
 
 // Open to everyone. LessonPolicy decides who can read a lesson.

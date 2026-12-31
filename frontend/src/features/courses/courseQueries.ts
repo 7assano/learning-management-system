@@ -38,7 +38,7 @@ export function courseQuery(slug: string) {
 export function enrollmentQuery(userId: number | undefined, slug: string) {
   return queryOptions({
     queryKey: ['enrollments', userId, slug],
-    queryFn: ({ signal }) => fetchEnrollment(slug, signal),
+    queryFn: ({ signal }) => fetchEnrollment(userId, slug, signal),
   });
 }
 
@@ -48,7 +48,7 @@ export function enrolledCourseQuery(
 ) {
   return queryOptions({
     queryKey: ['enrolled-courses', userId, enrollmentId],
-    queryFn: ({ signal }) => fetchEnrolledCourse(enrollmentId, signal),
+    queryFn: ({ signal }) => fetchEnrolledCourse(userId, enrollmentId, signal),
   });
 }
 
@@ -60,7 +60,7 @@ export function myCoursesKey(userId: number) {
 export function myCoursesQuery(userId: number, filters: MyCoursesFilters) {
   return queryOptions({
     queryKey: [...myCoursesKey(userId), filters],
-    queryFn: ({ signal }) => fetchMyCourses(filters, signal),
+    queryFn: ({ signal }) => fetchMyCourses(userId, filters, signal),
     // Never the list of another user, who was logged in before.
     placeholderData: (previous, query) =>
       query?.queryKey[1] === userId ? previous : undefined,
@@ -81,7 +81,7 @@ export function lessonQuery(userId: number | undefined, id: number) {
     queryKey: [...lessonsKey(userId), id],
     queryFn: async ({ signal, client }) => {
       try {
-        return { lesson: await fetchLesson(id, signal) };
+        return { lesson: await fetchLesson(userId, id, signal) };
       } catch (error) {
         const refusal = lessonRefusal(error);
 

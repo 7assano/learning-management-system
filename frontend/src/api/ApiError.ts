@@ -1,9 +1,12 @@
+import type { ShownUser } from '@/api/shownUser';
+
 interface ApiErrorDetails {
   code: string;
   status?: number;
   fieldErrors?: Record<string, string[]>;
   retryAfter?: number;
   outcomeUnknown?: boolean;
+  sentAs?: ShownUser;
   cause?: unknown;
 }
 
@@ -27,6 +30,9 @@ export class ApiError extends Error {
   /** True for a change that the server may have made without us knowing. */
   readonly outcomeUnknown: boolean;
 
+  /** Whom the interface showed when the request was made. */
+  readonly sentAs: ShownUser;
+
   constructor(details: ApiErrorDetails) {
     super(`API request failed: ${details.code}`, { cause: details.cause });
     this.name = 'ApiError';
@@ -35,6 +41,7 @@ export class ApiError extends Error {
     this.fieldErrors = details.fieldErrors ?? {};
     this.retryAfter = details.retryAfter;
     this.outcomeUnknown = details.outcomeUnknown ?? false;
+    this.sentAs = details.sentAs;
   }
 }
 

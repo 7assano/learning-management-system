@@ -1,21 +1,29 @@
 import { ApiError } from '@/api/ApiError';
 import { csrfToken, refreshCsrfCookie } from '@/api/csrf';
 import { send } from '@/api/http';
+import { shownUser } from '@/api/shownUser';
 import i18n from '@/locales/i18n';
 
 const PREFIX = '/api/v1';
 
 type Path = `/${string}`;
 
-interface ReadOptions {
-  /** Undefined values are left out. */
-  query?: Record<string, string | number | undefined>;
+interface Options {
   signal?: AbortSignal;
+  /**
+   * For whom this is, when that is one certain user. Without it, the request
+   * is for the user that the interface shows at this moment.
+   */
+  userId?: number;
 }
 
-interface WriteOptions {
+interface ReadOptions extends Options {
+  /** Undefined values are left out. */
+  query?: Record<string, string | number | undefined>;
+}
+
+interface WriteOptions extends Options {
   body?: object;
-  signal?: AbortSignal;
 }
 
 /**
@@ -24,7 +32,7 @@ interface WriteOptions {
  * undefined for 204.
  */
 export const api = {
-  get: <T>(path: Path, { query, signal }: ReadOptions = {}) => {
+  get: <T>(path: Path, { query, signal, userId }: ReadOptions = {}) => {
     const url = urlFor(path);
 
     for (const [name, value] of Object.entries(query ?? {})) {
@@ -37,6 +45,7 @@ export const api = {
       method: 'GET',
       headers: { 'Accept-Language': i18n.language },
       signal,
+      sentAs: userId ?? shownUser(),
     }) as Promise<T>;
   },
   post: <T>(path: Path, options?: WriteOptions) =>
@@ -63,10 +72,14 @@ function urlFor(path: Path): URL {
 async function write<T>(
   method: string,
   path: Path,
-  { body, signal }: WriteOptions = {},
+  { body, signal, userId }: WriteOptions = {},
 ): Promise<T> {
   const url = urlFor(path);
   const isForm = body instanceof FormData;
+
+  // Somebody else can be shown after the waiting below. This change is still
+  // from the user who asked for it.
+  const sentAs = userId ?? shownUser();
 
   const attempt = () =>
     send(url, {
@@ -80,6 +93,7 @@ async function write<T>(
       },
       body: isForm ? body : body && JSON.stringify(body),
       signal,
+      sentAs,
     }) as Promise<T>;
 
   if (!csrfToken()) {

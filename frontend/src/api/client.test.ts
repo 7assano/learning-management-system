@@ -1,8 +1,9 @@
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ApiError } from '@/api/ApiError';
 import { api } from '@/api/client';
+import { setShownUser } from '@/api/shownUser';
 import { server } from '@/test/server';
 
 const COURSES = '/api/v1/courses';
@@ -215,6 +216,111 @@ describe('writing', () => {
     await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
     await expect(other).resolves.toBeUndefined();
     expect(change).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the user that the interface shows', () => {
+  const ENROLLMENT = '/courses/php/enrollment';
+  let sent: (string | null)[];
+
+  beforeEach(() => {
+    setToken('abc');
+    sent = [];
+    server.use(
+      http.all('/api/v1/*', ({ request }) => {
+        sent.push(request.headers.get('X-User-Id'));
+
+        return HttpResponse.json({ data: null });
+      }),
+    );
+  });
+
+  afterEach(() => {
+    setShownUser(undefined);
+  });
+
+  test.each([
+    ['a user', 7, '7'],
+    ['a guest', 'guest', 'guest'],
+    ['nobody knows whom', undefined, null],
+  ] as const)('is named in every request: %s', async (_, user, header) => {
+    setShownUser(user);
+
+    await api.get('/courses');
+    await api.post(ENROLLMENT);
+    await api.put(ENROLLMENT);
+    await api.patch(ENROLLMENT);
+    await api.delete(ENROLLMENT);
+
+    expect(sent).toEqual(Array(5).fill(header));
+  });
+
+  test('is not the one named when the request is for a certain user', async () => {
+    setShownUser(8);
+
+    await api.get(ENROLLMENT, { userId: 7 });
+    await api.post(ENROLLMENT, { userId: 7 });
+
+    expect(sent).toEqual(['7', '7']);
+  });
+
+  test('stays the one who asked, also after waiting for a token', async () => {
+    document.cookie = 'XSRF-TOKEN=; path=/; max-age=0';
+    server.use(
+      http.get(CSRF, () => {
+        setToken('fresh');
+        setShownUser(8);
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    setShownUser(7);
+
+    await api.post(ENROLLMENT);
+
+    expect(sent).toEqual(['7']);
+  });
+
+  test('stays the one who asked when the token was old', async () => {
+    serveCsrfCookie();
+    server.use(
+      http.post(
+        '/api/v1/courses/php/enrollment',
+        ({ request }) => {
+          sent.push(request.headers.get('X-User-Id'));
+          setShownUser(8);
+
+          return HttpResponse.json(
+            { code: 'csrf_token_mismatch' },
+            { status: 419 },
+          );
+        },
+        { once: true },
+      ),
+    );
+    setShownUser(7);
+
+    await api.post(ENROLLMENT);
+
+    expect(sent).toEqual(['7', '7']);
+  });
+
+  test('is kept in a refusal, and nothing is sent again', async () => {
+    const refuse = vi.fn(() =>
+      HttpResponse.json({ code: 'user_changed' }, { status: 409 }),
+    );
+    server.use(http.post('/api/v1/courses/php/enrollment', refuse));
+    setShownUser(7);
+
+    const error = await failureOf(api.post(ENROLLMENT));
+
+    expect(error).toMatchObject({
+      code: 'user_changed',
+      status: 409,
+      outcomeUnknown: false,
+      sentAs: 7,
+    });
+    expect(refuse).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 
 import { ApiError } from '@/api/ApiError';
+import { setShownUser, shownUser } from '@/api/shownUser';
 import { fetchUser, type User } from '@/features/auth/authApi';
 
 const SESSION_KEY = ['me'] as const;
@@ -55,8 +56,21 @@ export async function recheckSession(client: QueryClient): Promise<void> {
  * For errors of any request. The server decides whether the session is over,
  * because the error can belong to a request from before a new login. A refused
  * request can also mean that the user has lost a role.
+ *
+ * "user_changed" already says that the interface shows the wrong user. So that
+ * user goes at once, before the server has told who it is now. The refused
+ * request is never sent again.
  */
 export function handleSessionError(client: QueryClient, error: unknown): void {
+  if (error instanceof ApiError && error.code === 'user_changed') {
+    // Not for a late refusal, when the interface shows somebody else by now.
+    if (error.sentAs === shownUser()) {
+      void client.resetQueries({ queryKey: SESSION_KEY });
+    }
+
+    return;
+  }
+
   const isAboutUser =
     error instanceof ApiError &&
     ['unauthenticated', 'forbidden'].includes(error.code);
@@ -68,11 +82,14 @@ export function handleSessionError(client: QueryClient, error: unknown): void {
 
 /**
  * Drops the data of the previous user whenever the user changes, also when the
- * session ends or another tab logs in as someone else.
+ * session ends or another tab logs in as someone else. Before that, it tells
+ * the API client whom the interface shows now.
  */
 export function dropDataWhenUserChanges(client: QueryClient): void {
   // Undefined until the first answer, when there is nothing to drop yet.
-  let previous: number | 'guest' | 'unknown' | undefined;
+  let previous: number | 'guest' | 'wrong' | 'unknown' | undefined;
+
+  setShownUser(undefined);
 
   client.getQueryCache().subscribe((event) => {
     if (event.type !== 'updated' || !isSession(event.query)) {
@@ -82,12 +99,24 @@ export function dropDataWhenUserChanges(client: QueryClient): void {
     const user = client.getQueryData(sessionQuery.queryKey);
 
     if (event.action.type === 'error' && user === undefined) {
+      if (previous === 'wrong') {
+        dropOtherData(client);
+      }
+
       // Public pages work without knowing the user, so they can have data.
       previous = 'unknown';
+    } else if (user === undefined && shownUser() !== undefined) {
+      // handleSessionError() found that it was the wrong user. The page loads
+      // its data again after the answer about the new one.
+      previous = 'wrong';
+      setShownUser(undefined);
+      void client.cancelQueries({ predicate: (query) => !isSession(query) });
+      removeUnusedData(client);
     } else if (event.action.type === 'success') {
       const current = user?.id ?? 'guest';
       const hasChanged = previous !== undefined && previous !== current;
       previous = current;
+      setShownUser(current);
 
       if (hasChanged) {
         dropOtherData(client);
@@ -96,10 +125,14 @@ export function dropDataWhenUserChanges(client: QueryClient): void {
   });
 }
 
-function dropOtherData(client: QueryClient): void {
+function removeUnusedData(client: QueryClient): void {
   client.removeQueries({
     predicate: (query) => !isSession(query) && query.getObserversCount() === 0,
   });
+}
+
+function dropOtherData(client: QueryClient): void {
+  removeUnusedData(client);
 
   // The current page uses these, so they load again for the new user.
   void client.resetQueries({ predicate: (query) => !isSession(query) });

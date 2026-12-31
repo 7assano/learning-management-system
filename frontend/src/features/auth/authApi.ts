@@ -46,9 +46,9 @@ export function register(input: RegisterInput): Promise<User> {
   return startSession('/auth/register', input);
 }
 
-export async function logout(): Promise<void> {
+export async function logout(userId: number): Promise<void> {
   try {
-    await api.post<undefined>('/auth/logout');
+    await api.post<undefined>('/auth/logout', { userId });
   } catch (error) {
     const isLoggedOut =
       isUnauthenticated(error) || (await userAfter(error)) === null;

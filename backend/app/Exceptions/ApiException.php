@@ -28,6 +28,11 @@ class ApiException extends HttpException
         return new self(400, 'session_required', 'This request needs a session. Send it from the frontend application.');
     }
 
+    public static function userChanged(): self
+    {
+        return new self(409, 'user_changed', 'Another user is logged in now. Nothing was done.');
+    }
+
     public static function categoryInUse(): self
     {
         return new self(409, 'category_in_use', 'This category has courses and cannot be deleted.');

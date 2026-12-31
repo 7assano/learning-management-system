@@ -147,13 +147,14 @@ export function fetchCourse(
  * missing for this student.
  */
 export function fetchEnrollment(
+  userId: number | undefined,
   slug: string,
   signal?: AbortSignal,
 ): Promise<Enrollment | null | 'unavailable'> {
   return unlessMissing(async () => {
     const { data } = await api.get<Resource<Enrollment | null>>(
       `${coursePath(slug)}/enrollment`,
-      { signal },
+      { signal, userId },
     );
 
     return data;
@@ -161,24 +162,27 @@ export function fetchEnrollment(
 }
 
 export function fetchMyCourses(
+  userId: number,
   filters: MyCoursesFilters,
   signal?: AbortSignal,
 ): Promise<Paginated<Enrollment>> {
   return api.get<Paginated<Enrollment>>('/me/enrollments', {
     query: { ...filters },
     signal,
+    userId,
   });
 }
 
 /** Repeating it changes nothing. */
 export async function saveCompletion(
+  userId: number,
   lessonId: number,
   isCompleted: boolean,
 ): Promise<LessonCompletion> {
   const path = `/lessons/${String(lessonId)}/completion` as const;
   const { data } = await (isCompleted
-    ? api.put<Resource<LessonCompletion>>(path)
-    : api.delete<Resource<LessonCompletion>>(path));
+    ? api.put<Resource<LessonCompletion>>(path, { userId })
+    : api.delete<Resource<LessonCompletion>>(path, { userId }));
 
   return data;
 }
@@ -188,13 +192,14 @@ export async function saveCompletion(
  * It tells which lessons are completed.
  */
 export function fetchEnrolledCourse(
+  userId: number | undefined,
   enrollmentId: number,
   signal?: AbortSignal,
 ): Promise<EnrolledCourse | null> {
   return unlessMissing(async () => {
     const { data } = await api.get<Resource<EnrolledCourse>>(
       `/me/enrollments/${String(enrollmentId)}`,
-      { signal },
+      { signal, userId },
     );
 
     return data;
@@ -202,11 +207,13 @@ export function fetchEnrolledCourse(
 }
 
 export async function fetchLesson(
+  userId: number | undefined,
   id: number,
   signal?: AbortSignal,
 ): Promise<Lesson> {
   const { data } = await api.get<Resource<Lesson>>(`/lessons/${String(id)}`, {
     signal,
+    userId,
   });
 
   return data;
@@ -225,17 +232,24 @@ export function lessonRefusal(error: unknown): LessonRefusal | undefined {
 }
 
 /** Also brings back a cancelled enrollment. Repeating it changes nothing. */
-export async function enroll(slug: string): Promise<Enrollment> {
+export async function enroll(
+  userId: number,
+  slug: string,
+): Promise<Enrollment> {
   const { data } = await api.post<Resource<Enrollment>>(
     `${coursePath(slug)}/enrollment`,
+    { userId },
   );
 
   return data;
 }
 
 /** Keeps the progress. Repeating it changes nothing. */
-export async function cancelEnrollment(slug: string): Promise<void> {
-  await api.delete<undefined>(`${coursePath(slug)}/enrollment`);
+export async function cancelEnrollment(
+  userId: number,
+  slug: string,
+): Promise<void> {
+  await api.delete<undefined>(`${coursePath(slug)}/enrollment`, { userId });
 }
 
 /**

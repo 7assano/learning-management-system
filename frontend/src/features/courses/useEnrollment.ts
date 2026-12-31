@@ -62,7 +62,7 @@ export function useEnrollment(slug: string) {
 
     try {
       if (action === 'enroll') {
-        const enrolled = await enroll(slug);
+        const enrolled = await enroll(user.id, slug);
 
         // A read from before the change must not arrive later and undo it.
         await client.cancelQueries({ queryKey });
@@ -71,7 +71,7 @@ export function useEnrollment(slug: string) {
           client.setQueryData(queryKey, enrolled);
         }
       } else {
-        await cancelEnrollment(slug);
+        await cancelEnrollment(user.id, slug);
         await client.cancelQueries({ queryKey });
 
         if (enrollment && isLoggedInAs(client, user.id)) {

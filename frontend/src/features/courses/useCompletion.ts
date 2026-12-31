@@ -80,7 +80,7 @@ export function useCompletion({ userId, slug, enrollmentId, lessonId }: Place) {
     setFailure(undefined);
 
     try {
-      const saved = await saveCompletion(lessonId, isCompleted);
+      const saved = await saveCompletion(userId, lessonId, isCompleted);
       await cancelReads();
 
       if (isLoggedInAs(client, userId)) {
@@ -112,8 +112,12 @@ export function useCompletion({ userId, slug, enrollmentId, lessonId }: Place) {
         });
       }
     } finally {
-      void client.invalidateQueries({ queryKey: detailsKey });
-      void client.invalidateQueries({ queryKey: enrollmentKey });
+      // When it is somebody else now, this data is gone already.
+      if (isLoggedInAs(client, userId)) {
+        void client.invalidateQueries({ queryKey: detailsKey });
+        void client.invalidateQueries({ queryKey: enrollmentKey });
+      }
+
       client.removeQueries({ queryKey: myCoursesKey(userId) });
       setIsSending(false);
     }

@@ -1,4 +1,5 @@
 import { ApiError } from '@/api/ApiError';
+import type { ShownUser } from '@/api/shownUser';
 
 const TIMEOUT_MS = 30_000;
 
@@ -22,6 +23,8 @@ interface SendOptions {
   headers?: Record<string, string>;
   body?: BodyInit;
   signal?: AbortSignal;
+  /** Whom the interface shows. Left out while nobody knows. */
+  sentAs?: ShownUser;
 }
 
 /**
@@ -30,7 +33,7 @@ interface SendOptions {
  */
 export async function send(
   url: URL,
-  { method, headers, body, signal }: SendOptions,
+  { method, headers, body, signal, sentAs }: SendOptions,
 ): Promise<unknown> {
   const isWrite = method !== 'GET';
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
@@ -40,7 +43,11 @@ export async function send(
   try {
     response = await fetch(url, {
       method,
-      headers: { Accept: 'application/json', ...headers },
+      headers: {
+        Accept: 'application/json',
+        ...(sentAs !== undefined && { 'X-User-Id': String(sentAs) }),
+        ...headers,
+      },
       body,
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
@@ -62,7 +69,7 @@ export async function send(
   const json = parseObject(text);
 
   if (!response.ok) {
-    throw errorFrom(response, json, isWrite);
+    throw errorFrom(response, json, isWrite, sentAs);
   }
 
   if (!json) {
@@ -94,6 +101,7 @@ function errorFrom(
   response: Response,
   json: Record<string, unknown> | undefined,
   isWrite: boolean,
+  sentAs: ShownUser,
 ): ApiError {
   const { status } = response;
   const retryAfter = response.headers.get('Retry-After') ?? '';
@@ -106,6 +114,7 @@ function errorFrom(
 
     // The proxy lost the server, maybe after it made the change.
     outcomeUnknown: isWrite && (status === 502 || status === 504),
+    sentAs,
   });
 }
 
