@@ -160,6 +160,8 @@ A page gets server data through a TanStack Query hook, which calls the client in
 
 Imports go one way: `app` uses `features` and `pages`, and those use `components`, `locales` and `api`. Other features take only two things from `features/auth`. One is the session in `session.ts`, the one place that knows who is logged in. It drops the data of the previous user when that changes. The other is `returnHere` in `authNavigation.ts`, for links that bring users back after they log in.
 
+Lesson text is Markdown that instructors wrote, so never trust it. Show it only with `components/Markdown`, and check addresses from users with `components/safeUrl`.
+
 Texts live in `src/locales/ar.json`. Every error code of the API needs a text there, under `errors`.
 
 For right-to-left and left-to-right languages to share one layout, use Tailwind's logical classes, such as `ms-4` and `text-start`, instead of `ml-4` and `text-left`.

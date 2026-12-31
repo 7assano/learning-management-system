@@ -14,6 +14,7 @@ import {
   failure,
   php,
   PHP,
+  PHP_ENROLLED,
   PHP_ENROLLMENT,
 } from '@/test/courses';
 import { later } from '@/test/later';
@@ -62,6 +63,7 @@ beforeEach(() => {
   reads = 0;
   server.use(
     http.get(PHP, () => data(php)),
+    http.get(PHP_ENROLLED, () => data({ course: php })),
     http.get(PHP_ENROLLMENT, () => {
       reads++;
 

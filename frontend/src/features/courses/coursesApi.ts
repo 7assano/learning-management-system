@@ -56,6 +56,17 @@ export interface Enrollment {
   };
 }
 
+export interface Lesson extends LessonSummary {
+  /** Markdown written by the instructor. Show it with <Markdown> only. */
+  content: string | null;
+  /** Any address on the web. Use videoSource() before showing it. */
+  video_url: string | null;
+}
+
+/** Why the API does not show a lesson. */
+export type LessonRefusal =
+  'not_found' | 'unauthenticated' | 'enrollment_required';
+
 export interface CourseFilters {
   search: string;
   category: string;
@@ -124,6 +135,44 @@ export function fetchEnrollment(
 
     return data;
   }, 'unavailable' as const);
+}
+
+/** The outline of a course for its active student, also when it is archived. */
+export function fetchEnrolledCourse(
+  enrollmentId: number,
+  signal?: AbortSignal,
+): Promise<Pick<Course, 'sections'> | null> {
+  return unlessMissing(async () => {
+    const { data } = await api.get<Resource<{ course: Course }>>(
+      `/me/enrollments/${String(enrollmentId)}`,
+      { signal },
+    );
+
+    return data.course;
+  }, null);
+}
+
+export async function fetchLesson(
+  id: number,
+  signal?: AbortSignal,
+): Promise<Lesson> {
+  const { data } = await api.get<Resource<Lesson>>(`/lessons/${String(id)}`, {
+    signal,
+  });
+
+  return data;
+}
+
+export function lessonRefusal(error: unknown): LessonRefusal | undefined {
+  const refusals: LessonRefusal[] = [
+    'not_found',
+    'unauthenticated',
+    'enrollment_required',
+  ];
+
+  return error instanceof ApiError
+    ? refusals.find((code) => code === error.code)
+    : undefined;
 }
 
 /** Also brings back a cancelled enrollment. Repeating it changes nothing. */

@@ -10,6 +10,8 @@ import type {
 export const COURSES = '/api/v1/courses';
 export const CATEGORIES = '/api/v1/categories';
 export const PHP = `${COURSES}/php`;
+/** The active enrollment, with the outline of the course. */
+export const PHP_ENROLLED = '/api/v1/me/enrollments/3';
 export const PHP_ENROLLMENT = `${PHP}/enrollment`;
 
 export const programming = { id: 1, name: 'البرمجة', slug: 'programming' };

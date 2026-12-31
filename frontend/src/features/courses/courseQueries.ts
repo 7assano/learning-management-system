@@ -1,11 +1,15 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 
+import { handleSessionError } from '@/features/auth/session';
 import {
   type CourseFilters,
   fetchCategories,
   fetchCourse,
   fetchCourses,
+  fetchEnrolledCourse,
   fetchEnrollment,
+  fetchLesson,
+  lessonRefusal,
 } from '@/features/courses/coursesApi';
 
 export const categoriesQuery = queryOptions({
@@ -33,5 +37,45 @@ export function enrollmentQuery(userId: number | undefined, slug: string) {
   return queryOptions({
     queryKey: ['enrollments', userId, slug],
     queryFn: ({ signal }) => fetchEnrollment(slug, signal),
+  });
+}
+
+export function enrolledCourseQuery(
+  userId: number | undefined,
+  enrollmentId: number,
+) {
+  return queryOptions({
+    queryKey: ['enrolled-courses', userId, enrollmentId],
+    queryFn: ({ signal }) => fetchEnrolledCourse(enrollmentId, signal),
+  });
+}
+
+/** All lessons of one user, to forget them when the enrollment changes. */
+export function lessonsKey(userId: number | undefined) {
+  return ['lessons', userId ?? 'guest'];
+}
+
+/**
+ * A refusal is an answer here, not a failure. It replaces a lesson that is
+ * already on the page, while a lost connection leaves it there.
+ */
+export function lessonQuery(userId: number | undefined, id: number) {
+  return queryOptions({
+    queryKey: [...lessonsKey(userId), id],
+    queryFn: async ({ signal, client }) => {
+      try {
+        return { lesson: await fetchLesson(id, signal) };
+      } catch (error) {
+        const refusal = lessonRefusal(error);
+
+        if (!refusal) {
+          throw error;
+        }
+
+        handleSessionError(client, error);
+
+        return { refusal };
+      }
+    },
   });
 }

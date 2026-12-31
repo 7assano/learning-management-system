@@ -1,9 +1,23 @@
 import { useTranslation } from 'react-i18next';
 
+import { TextLink } from '@/components/TextLink';
 import type { LessonSummary, Section } from '@/features/courses/coursesApi';
 import { formatDuration } from '@/features/courses/format';
+import { lessonPath } from '@/features/courses/lessonPath';
 
-export function CourseOutline({ sections }: { sections: Section[] }) {
+interface CourseOutlineProps {
+  slug: string;
+  sections: Section[];
+  /** The lesson on this page. */
+  currentId?: number;
+}
+
+/** Every lesson is a link: only the server knows who can read it. */
+export function CourseOutline({
+  slug,
+  sections,
+  currentId,
+}: CourseOutlineProps) {
   const { t } = useTranslation();
 
   return (
@@ -25,7 +39,12 @@ export function CourseOutline({ sections }: { sections: Section[] }) {
           ) : (
             <ol className="flex list-inside list-decimal flex-col gap-3">
               {section.lessons.map((lesson) => (
-                <Lesson key={lesson.id} lesson={lesson} />
+                <Lesson
+                  key={lesson.id}
+                  slug={slug}
+                  lesson={lesson}
+                  isCurrent={lesson.id === currentId}
+                />
               ))}
             </ol>
           )}
@@ -35,12 +54,25 @@ export function CourseOutline({ sections }: { sections: Section[] }) {
   );
 }
 
-function Lesson({ lesson }: { lesson: LessonSummary }) {
+interface LessonProps {
+  slug: string;
+  lesson: LessonSummary;
+  isCurrent: boolean;
+}
+
+function Lesson({ slug, lesson, isCurrent }: LessonProps) {
   const { t } = useTranslation();
 
   return (
     <li className="wrap-anywhere">
-      <bdi>{lesson.title}</bdi>
+      <TextLink
+        to={lessonPath(slug, lesson.id)}
+        dir="auto"
+        aria-current={isCurrent ? 'page' : undefined}
+        className="aria-[current=page]:font-bold aria-[current=page]:text-slate-900 aria-[current=page]:no-underline"
+      >
+        {lesson.title}
+      </TextLink>
       <div className="flex flex-wrap gap-x-4 text-sm text-slate-600">
         <span>{t(`course.lessonTypes.${lesson.type}`)}</span>
         {lesson.duration_seconds !== null && (

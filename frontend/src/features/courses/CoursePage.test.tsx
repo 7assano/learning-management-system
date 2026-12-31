@@ -13,6 +13,7 @@ import {
   failure,
   php,
   PHP,
+  PHP_ENROLLED,
   PHP_ENROLLMENT,
 } from '@/test/courses';
 import { later } from '@/test/later';
@@ -36,6 +37,10 @@ function answers(course: () => Response, enrollment?: () => Response) {
     server.use(http.get(PHP_ENROLLMENT, enrollment));
   }
 }
+
+beforeEach(() => {
+  server.use(http.get(PHP_ENROLLED, () => data({ course: php })));
+});
 
 afterEach(() => {
   focusManager.setFocused(undefined);
@@ -173,6 +178,37 @@ test('an archived course stays open for its student', async () => {
   expect(
     screen.getByText(/لن تتمكن من العودة إليها ما دامت كذلك/),
   ).toBeVisible();
+});
+
+test('an archived course shows its outline to its student', async () => {
+  let isDown = true;
+  answers(missing, () => data(archived(enrolled)));
+  server.use(
+    http.get(PHP_ENROLLED, () =>
+      isDown ? new HttpResponse('?') : data({ course: php }),
+    ),
+  );
+  renderApp('/courses/php', { user: sara });
+
+  const retry = await screen.findByRole('button', { name: 'إعادة المحاولة' });
+  expect(await title()).toBeVisible();
+  isDown = false;
+  await userEvent.click(retry);
+
+  expect(await screen.findByRole('link', { name: 'المقدمة' })).toHaveAttribute(
+    'href',
+    '/courses/php/lessons/1',
+  );
+});
+
+test('an archived course has no outline for a student who left it', async () => {
+  const asked = vi.fn(() => data({ course: php }));
+  server.use(http.get(PHP_ENROLLED, asked));
+  answers(missing, () => data(archived(cancelled)));
+  renderApp('/courses/php', { user: sara });
+
+  expect(await screen.findByText(/ما دامت مؤرشفة/)).toBeVisible();
+  expect(asked).not.toHaveBeenCalled();
 });
 
 test('says why a student cannot come back to an archived course', async () => {

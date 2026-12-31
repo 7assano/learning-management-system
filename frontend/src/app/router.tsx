@@ -9,6 +9,7 @@ import { RequireAuth } from '@/features/auth/RequireAuth';
 import { RequireGuest } from '@/features/auth/RequireGuest';
 import { CatalogPage } from '@/features/courses/CatalogPage';
 import { CoursePage } from '@/features/courses/CoursePage';
+import { LazyLessonPage } from '@/features/courses/LazyLessonPage';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
@@ -28,6 +29,7 @@ export const routes: RouteObject[] = [
           { index: true, Component: HomePage },
           { path: 'courses', Component: CatalogPage },
           { path: 'courses/:slug', Component: CoursePage },
+          { path: 'courses/:slug/lessons/:id', Component: LazyLessonPage },
           {
             Component: RequireGuest,
             children: [
